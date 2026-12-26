@@ -36,12 +36,11 @@
         <div class="radar-wave wave-1"></div>
         <div class="radar-wave wave-2"></div>
       </div>
-      <h3 class="shift-title" id="shift-title">Ruko meri jaan, main dekh raha hoon...</h3>
-      <p class="shift-desc" id="shift-desc">Tumhare is jawab par mera kya dil keh raha hai, main apna reaction bhej raha
-        hoon...</p>
+      <h3 class="shift-title" id="shift-title">Unlocking today's surprise for you...</h3>
+      <p class="shift-desc" id="shift-desc">Meri jaan bas ek pal...</p>
       <div class="shift-status-pill">
         <span class="live-dot"></span>
-        <span id="shift-status-text">Saad tumhare jawab ko check kar raha hai...</span>
+        <span id="shift-status-text">Unlocking today's surprise for you... ❤️</span>
       </div>
     </div>
   </div>
@@ -82,7 +81,7 @@
       </div>
 
       <!-- Action Button -->
-      <div class="action-wrapper">
+      <div class="action-wrapper" id="opening-action-wrapper">
         <button id="start-btn" class="start-btn" type="button">
           <span class="btn-glow"></span>
           <span class="btn-text">
@@ -90,7 +89,15 @@
           </span>
           <span class="btn-hearts">💖✨</span>
         </button>
-        <p class="tap-hint">Meri jaan yahan tap karo gi toh 1 pyara sa sawal, 1 romantic quote aur tumhare liye ek khaas surprise khulega...</p>
+        <p class="tap-hint" id="tap-hint">Meri jaan yahan tap karo gi toh 1 pyara sa sawal, 1 romantic quote aur tumhare liye ek khaas surprise khulega...</p>
+
+        <!-- 24-Hour Lock Notice (Shown if opened again within 24 hours) -->
+        <div id="cooldown-lock-box" class="cooldown-lock-box hidden">
+          <div class="cooldown-emoji">😉🔒❤️</div>
+          <h3 class="cooldown-title">Hahaha meri jaan! Aaj ka quota poora ho gaya!</h3>
+          <p class="cooldown-desc">24 ghante mein sirf <strong>1 dafa</strong> hi surprise unlock ho sakta hai! Kal phir aana meri jaan ❤️</p>
+          <div class="cooldown-timer" id="cooldown-timer">⏳ Calculating...</div>
+        </div>
 
         <!-- Notification Bell Button -->
         <button id="notif-bell-btn" class="notif-bell-btn" type="button">
@@ -295,6 +302,7 @@
   <!-- SCREEN 5: FULL-BLACK BRAILLE ASCII ART SCREEN  -->
   <!-- ============================================== -->
   <section id="braille-screen" class="braille-screen hidden" aria-label="Aneeza Braille Portrait">
+    <button id="braille-mute-btn" class="braille-mute-btn" type="button" title="Toggle Music">🔊</button>
     <div class="braille-stage">
       <canvas id="braille-canvas" class="braille-canvas"></canvas>
       <div class="braille-love-msg">Love You Aneeza ♥</div>
@@ -346,6 +354,7 @@
       </div>
       <div class="modal-actions-bar">
         <button id="export-replies-btn" class="modal-btn">📥 Download replies.json</button>
+        <button id="reset-24h-btn" class="modal-btn">🔓 Reset 24h Lock</button>
         <button id="clear-replies-btn" class="modal-btn danger">🗑️ Clear History</button>
       </div>
       <div id="modal-replies-list" class="modal-replies-list">

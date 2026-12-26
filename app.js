@@ -57,6 +57,9 @@ const STORAGE_USED_QUOTES = "saad_aneeza_used_quotes_v2";
 const STORAGE_REPLIES = "saad_aneeza_replies_v2";
 const STORAGE_NOTIF_TIME = "saad_aneeza_notif_time"; // e.g. "19:30"
 const STORAGE_NOTIF_LOCKED = "saad_aneeza_notif_locked"; // "true"
+const STORAGE_SURPRISE_HISTORY = "saad_aneeza_surprise_history_v1";
+const STORAGE_LAST_COMPLETED_AT = "saad_aneeza_last_completed_at_v1";
+const LOCK_DURATION_MS = 24 * 60 * 60 * 1000;
 
 // State
 let allQuotes = [];
@@ -84,14 +87,19 @@ const brailleScreen = document.getElementById("braille-screen");
 const brailleCanvas = document.getElementById("braille-canvas");
 const brailleQuoteText = document.getElementById("braille-quote-text");
 const brailleLogoutBtn = document.getElementById("braille-logout-btn");
+const brailleMuteBtn = document.getElementById("braille-mute-btn");
 
 const startBtn = document.getElementById("start-btn");
+const tapHint = document.getElementById("tap-hint");
+const cooldownLockBox = document.getElementById("cooldown-lock-box");
+const cooldownTimer = document.getElementById("cooldown-timer");
 const claimBdayQuoteBtn = document.getElementById("claim-bday-quote-btn");
 const logoutBtn = document.getElementById("logout-btn");
 const reopenPortalBtn = document.getElementById("reopen-portal-btn");
 const nextStageBtn = document.getElementById("next-stage-btn");
 const notifBellBtn = document.getElementById("notif-bell-btn");
 const notifBtnText = document.getElementById("notif-btn-text");
+const reset24hBtn = document.getElementById("reset-24h-btn");
 
 // Time Picker Modal Elements
 const timePickerModal = document.getElementById("time-picker-modal");
@@ -201,9 +209,87 @@ async function initAppData() {
 
   selectDailyContent();
   initOpeningScreen();
+  check24HourLock();
   startContinuousEmojiRain();
 
   initNativeNotifications();
+}
+
+// ----------------------------------------------------
+// 24-HOUR LOCK (1 TIME PER 24 HOURS) & SURPRISE ROTATION
+// ----------------------------------------------------
+let cooldownIntervalId = null;
+
+function isWithin24HourLock() {
+  const raw = localStorage.getItem(STORAGE_LAST_COMPLETED_AT);
+  if (!raw) return false;
+  const lastAt = parseInt(raw, 10);
+  if (Number.isNaN(lastAt)) return false;
+  return (Date.now() - lastAt) < LOCK_DURATION_MS;
+}
+
+function check24HourLock() {
+  if (cooldownIntervalId) {
+    clearInterval(cooldownIntervalId);
+    cooldownIntervalId = null;
+  }
+
+  if (!isWithin24HourLock()) {
+    if (startBtn) startBtn.classList.remove("hidden");
+    if (tapHint) tapHint.classList.remove("hidden");
+    if (cooldownLockBox) cooldownLockBox.classList.add("hidden");
+    return false;
+  }
+
+  if (startBtn) startBtn.classList.add("hidden");
+  if (tapHint) tapHint.classList.add("hidden");
+  if (cooldownLockBox) cooldownLockBox.classList.remove("hidden");
+
+  const updateCountdown = () => {
+    const raw = localStorage.getItem(STORAGE_LAST_COMPLETED_AT);
+    const lastAt = parseInt(raw || "0", 10);
+    const remaining = Math.max(0, LOCK_DURATION_MS - (Date.now() - lastAt));
+    if (remaining <= 0) {
+      check24HourLock();
+      return;
+    }
+    const hrs = Math.floor(remaining / (1000 * 60 * 60));
+    const mins = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+    const secs = Math.floor((remaining % (1000 * 60)) / 1000);
+    if (cooldownTimer) {
+      cooldownTimer.textContent = `⏳ Agla surprise: ${hrs}h ${mins}m ${secs}s baqi hain`;
+    }
+  };
+
+  updateCountdown();
+  cooldownIntervalId = setInterval(updateCountdown, 1000);
+  return true;
+}
+
+function markCompletedForToday() {
+  localStorage.setItem(STORAGE_LAST_COMPLETED_AT, String(Date.now()));
+}
+
+function chooseTodaysSurpriseType() {
+  let history = { lastTypes: [] };
+  try {
+    const raw = localStorage.getItem(STORAGE_SURPRISE_HISTORY);
+    if (raw) history = JSON.parse(raw);
+  } catch (e) {
+    history = { lastTypes: [] };
+  }
+  const last = Array.isArray(history.lastTypes) ? history.lastTypes : [];
+  let chosen;
+  if (last.length >= 2 && last[last.length - 1] === "image" && last[last.length - 2] === "image") {
+    chosen = "rose";
+  } else if (last.length >= 2 && last[last.length - 1] === "rose" && last[last.length - 2] === "rose") {
+    chosen = "image";
+  } else {
+    chosen = Math.random() < 0.5 ? "image" : "rose";
+  }
+  const updated = [...last, chosen].slice(-2);
+  localStorage.setItem(STORAGE_SURPRISE_HISTORY, JSON.stringify({ lastTypes: updated }));
+  return chosen;
 }
 
 function getUsedQuoteIds() {
@@ -541,6 +627,9 @@ function initOpeningScreen() {
 // 6. FLOW ROUTER (21 MAY VS NORMAL DAYS)
 // ----------------------------------------------------
 startBtn.addEventListener("click", (e) => {
+  if (check24HourLock()) {
+    return;
+  }
   const rect = startBtn.getBoundingClientRect();
   triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
@@ -612,9 +701,9 @@ function onSelectQ1(selectedOpt, btnElement) {
   );
 
   triggerSaadShiftLoader(
-    "Ruko meri jaan, main dekh raha hoon...",
-    "Tumhare is jawab par mera kya dil keh raha hai, main dekh raha hoon...",
-    "Saad tumhare jawab ko check kar raha hai... ❤️",
+    "Unlocking today's surprise for you...",
+    "Meri jaan bas ek pal...",
+    "Unlocking today's surprise for you... ❤️",
     () => {
       stage1Panel.classList.add("hidden");
       startStage2();
@@ -655,17 +744,9 @@ function triggerSaadShiftLoader(titleText, descText, statusText, onComplete) {
   saadShiftOverlay.classList.remove("hidden");
 
   setTimeout(() => {
-    shiftStatusText.textContent = "Maine tumhara jawab parh liya hai meri jaan...";
-  }, 1200);
-
-  setTimeout(() => {
-    shiftStatusText.textContent = "Main tumhare liye quote unlock kar raha hoon... 💌";
-  }, 2300);
-
-  setTimeout(() => {
     saadShiftOverlay.classList.add("hidden");
     if (onComplete) onComplete();
-  }, 3200);
+  }, 2600);
 }
 
 function showVerdict() {
@@ -739,18 +820,21 @@ submitS2Btn.addEventListener("click", () => {
 
   const rect = submitS2Btn.getBoundingClientRect();
   triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  unlockRomanticAudio();
 
   triggerSaadShiftLoader(
-    "Meri jaan main tumhari baat parh raha hoon...",
-    "Tumhare in pyare alfaaz ne mere dil ko bohot khush kar diya hai...",
-    "Tumhare liye khaas surprise tayyar ho raha hai... ✨",
+    "Unlocking today's surprise for you...",
+    "Meri jaan bas ek pal...",
+    "Unlocking today's surprise for you... ❤️",
     () => {
       stage2Panel.classList.add("hidden");
       const quoteObj = dailyThreeQuotes[0];
       if (quoteObj) {
         markQuoteAsUsed(quoteObj.quote_id);
       }
-      startBrailleScreen(quoteObj ? quoteObj.quote : "");
+      markCompletedForToday();
+      const surpriseType = chooseTodaysSurpriseType();
+      startBrailleScreen(quoteObj ? quoteObj.quote : "", surpriseType);
     }
   );
 });
@@ -862,14 +946,185 @@ function updateProgressBar(step) {
   if (progLine2) progLine2.classList.remove("filled");
 }
 
+// ----------------------------------------------------
+// ROMANTIC WEB AUDIO ENGINE (SYNCED WITH RENDERING)
+// ----------------------------------------------------
+let audioCtx = null;
+let masterGain = null;
+let padIntervalId = null;
+let isAudioMuted = false;
+
+function unlockRomanticAudio() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!audioCtx) {
+      audioCtx = new AudioCtx();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = isAudioMuted ? 0 : 0.35;
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  } catch (e) {
+    console.log("Audio unlock skipped:", e);
+  }
+}
+
+function playSoftNote(freq, duration = 1.6, volume = 0.14, type = "sine") {
+  if (!audioCtx || !masterGain || isAudioMuted) return;
+  try {
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(masterGain);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.05);
+  } catch (e) {}
+}
+
+function startRomanticPadLoop() {
+  stopRomanticAudio();
+  unlockRomanticAudio();
+  if (!audioCtx) return;
+
+  // Romantic progression: Fmaj7 -> G6 -> Em7 -> Am7
+  const chords = [
+    [174.61, 220.00, 261.63, 329.63], // Fmaj7
+    [196.00, 246.94, 293.66, 329.63], // G6
+    [164.81, 196.00, 246.94, 293.66], // Em7
+    [220.00, 261.63, 329.63, 392.00]  // Am7
+  ];
+  let chordIdx = 0;
+
+  const playNextChord = () => {
+    const chord = chords[chordIdx % chords.length];
+    chordIdx++;
+    chord.forEach((f, idx) => {
+      setTimeout(() => playSoftNote(f, 3.6, 0.075, "sine"), idx * 120);
+    });
+  };
+
+  playNextChord();
+  padIntervalId = setInterval(playNextChord, 3400);
+}
+
+function stopRomanticAudio() {
+  if (padIntervalId) {
+    clearInterval(padIntervalId);
+    padIntervalId = null;
+  }
+}
+
+if (brailleMuteBtn) {
+  brailleMuteBtn.addEventListener("click", () => {
+    isAudioMuted = !isAudioMuted;
+    brailleMuteBtn.textContent = isAudioMuted ? "🔇" : "🔊";
+    if (masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(isAudioMuted ? 0 : 0.35, audioCtx.currentTime, 0.05);
+    }
+  });
+}
+
 function stopBrailleAnimation() {
   if (brailleAnimFrameId !== null) {
     cancelAnimationFrame(brailleAnimFrameId);
     brailleAnimFrameId = null;
   }
+  stopRomanticAudio();
 }
 
-function startBrailleScreen(unlockedQuoteText = "") {
+function buildRoseCells(cols = 56, rows = 42) {
+  const cells = [];
+  const name = "Aneeza";
+  let idx = 0;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const nx = (c - (cols - 1) / 2.0) / (cols * 0.36);
+      const ny = (r - rows * 0.36) / (rows * 0.30);
+
+      let kind = null;
+      let shade = 0;
+
+      const dist = Math.hypot(nx, ny * 1.08);
+      const ang = Math.atan2(ny, nx);
+      const outerR = 0.88 + 0.14 * Math.cos(5 * ang + 0.4) + 0.06 * Math.sin(3 * ang);
+
+      if (dist <= outerR) {
+        const spiral = Math.sin(dist * 13.5 - 3.0 * ang);
+        const ring = Math.cos(dist * 9.0 + 0.5 * Math.cos(4 * ang));
+        const rim = dist > outerR - 0.12 ? 1.0 : 0.0;
+        let val = 0.52 + 0.28 * spiral + 0.20 * ring + 0.25 * rim;
+        if (dist < 0.22) {
+          val = 0.85 + 0.15 * Math.cos(dist * 20 - 2 * ang);
+        }
+        if (val > 0.34 || dist < 0.26) {
+          kind = "petal";
+          shade = Math.round(Math.max(95, Math.min(255, val * 225)));
+        }
+      }
+
+      if (kind === null && r > rows * 0.58) {
+        const tStem = (r - rows * 0.58) / (rows * 0.42);
+        const stemCx = (cols - 1) / 2.0 + Math.sin(tStem * 2.2) * 1.6;
+        if (Math.abs(c - stemCx) <= 0.95) {
+          kind = "stem";
+          shade = 155;
+        }
+        if (tStem >= 0.20 && tStem <= 0.56) {
+          const lx = (c - (stemCx - 6.5)) / 6.2;
+          const ly = (r - rows * 0.72) / 3.2;
+          const u = lx * 0.82 + ly * 0.57;
+          const v = -lx * 0.57 + ly * 0.82;
+          if ((u * u) / 1.15 + (v * v) / 0.42 <= 1.0) {
+            kind = "leaf";
+            shade = Math.abs(v) > 0.15 ? 140 : 195;
+          }
+        }
+        if (tStem >= 0.34 && tStem <= 0.72) {
+          const rx = (c - (stemCx + 6.8)) / 6.2;
+          const ry = (r - rows * 0.78) / 3.2;
+          const u = rx * 0.82 - ry * 0.57;
+          const v = rx * 0.57 + ry * 0.82;
+          if ((u * u) / 1.15 + (v * v) / 0.42 <= 1.0) {
+            kind = "leaf";
+            shade = Math.abs(v) > 0.15 ? 140 : 195;
+          }
+        }
+      }
+
+      if (kind !== null) {
+        const ch = name[idx % name.length];
+        idx++;
+        cells.push({
+          r,
+          c,
+          ch,
+          kind,
+          shade,
+          isHairEdge: kind === "petal" && dist > 0.55,
+          scatterX: (Math.random() - 0.5) * 64,
+          scatterY: (Math.random() - 0.5) * 44 - 12
+        });
+      }
+    }
+  }
+  return cells;
+}
+
+function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
   stopBrailleAnimation();
   gameCard.classList.add("hidden");
   birthdayCard.classList.add("hidden");
@@ -879,45 +1134,46 @@ function startBrailleScreen(unlockedQuoteText = "") {
     brailleQuoteText.textContent = unlockedQuoteText ? `“${unlockedQuoteText}”` : "";
   }
 
-  if (!brailleData || !brailleData.portraits || brailleData.portraits.length === 0) {
-    return;
-  }
+  const isRose = surpriseType === "rose" || !brailleData || !brailleData.portraits || brailleData.portraits.length === 0;
+  let cols = 56;
+  let rows = 42;
+  let cells = [];
 
-  const SHADE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  const portrait = getRandom(brailleData.portraits);
-  const cols = brailleData.cols || 72;
-  const rows = brailleData.rows || 46;
+  if (isRose) {
+    cells = buildRoseCells(cols, rows);
+  } else {
+    const SHADE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const portrait = getRandom(brailleData.portraits);
+    cols = brailleData.cols || 72;
+    rows = brailleData.rows || 46;
 
-  // Build non-empty cells ordered top-to-bottom, left-to-right
-  const cells = [];
-  for (let r = 0; r < rows; r++) {
-    const bRow = portrait.b[r] || "";
-    const sRow = portrait.s[r] || "";
-    for (let c = 0; c < cols; c++) {
-      const ch = bRow[c] || "\u2800";
-      if (ch === "\u2800") continue;
-      const shadeIdx = SHADE_ALPHABET.indexOf(sRow[c] || "A");
-      const shade = Math.max(42, Math.round(((shadeIdx >= 0 ? shadeIdx : 20) / 63) * 255));
-      // Identify outer/hair cells for subtle moving hair animation
-      const isHairEdge = r < 16 || c < 20 || c > cols - 21;
-      cells.push({
-        r,
-        c,
-        ch,
-        shade,
-        isHairEdge,
-        scatterX: (Math.random() - 0.5) * 44,
-        scatterY: (Math.random() - 0.5) * 32 - 10,
-        flickerPhase: Math.random() * Math.PI * 2
-      });
+    for (let r = 0; r < rows; r++) {
+      const bRow = portrait.b[r] || "";
+      const sRow = portrait.s[r] || "";
+      for (let c = 0; c < cols; c++) {
+        const ch = bRow[c] || "\u2800";
+        if (ch === "\u2800") continue;
+        const shadeIdx = SHADE_ALPHABET.indexOf(sRow[c] || "A");
+        const shade = Math.max(42, Math.round(((shadeIdx >= 0 ? shadeIdx : 20) / 63) * 255));
+        const isHairEdge = r < 16 || c < 20 || c > cols - 21;
+        cells.push({
+          r,
+          c,
+          ch,
+          kind: "portrait",
+          shade,
+          isHairEdge,
+          scatterX: (Math.random() - 0.5) * 48,
+          scatterY: (Math.random() - 0.5) * 34 - 10
+        });
+      }
     }
   }
 
-  // Size canvas responsively for mobile screen with high-DPI sharpness
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   const maxW = Math.min(window.innerWidth * 0.94, 420);
-  const maxH = window.innerHeight * 0.72;
-  const cellAspect = 1.72; // height / width for monospace Braille
+  const maxH = window.innerHeight * 0.68;
+  const cellAspect = isRose ? 1.45 : 1.72;
   let cellW = maxW / cols;
   let cellH = cellW * cellAspect;
   if (cellH * rows > maxH) {
@@ -935,10 +1191,9 @@ function startBrailleScreen(unlockedQuoteText = "") {
   const ctx = brailleCanvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const fontSize = Math.max(5.5, cellH * 0.98);
-  const fontSpec = `${fontSize.toFixed(1)}px "Courier New", Consolas, "Segoe UI Symbol", monospace`;
+  const fontSize = Math.max(5.5, cellH * (isRose ? 0.92 : 0.98));
+  const fontSpec = `${isRose ? "bold " : ""}${fontSize.toFixed(1)}px "Courier New", Consolas, "Segoe UI Symbol", monospace`;
 
-  // Floating hearts state
   const heartChars = ["♥", "💖", "💕"];
   const hearts = Array.from({ length: 18 }, () => ({
     x: Math.random() * cssW,
@@ -953,9 +1208,16 @@ function startBrailleScreen(unlockedQuoteText = "") {
 
   const startTime = performance.now();
   const totalCells = cells.length;
-  const assemblyDuration = 4800; // 4.8s slow top-to-bottom reveal
-  const settleDuration = 550;    // 0.55s per char scatter -> attach
+  const assemblyDuration = 8500; // Slower 8.5s top-to-bottom reveal for suspense
+  const settleDuration = 780;
+  const colorShiftDuration = 3500; // 3.5s slow transition into glowing red for rose
   const randomBraille = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏", "⣿", "⠿", "⠛", "⠒"];
+  const nameLetters = ["A", "n", "e", "e", "z", "a"];
+  const harpScale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66]; // C5 major pentatonic
+  let lastChimeStep = -1;
+  let bloomPlayed = false;
+
+  startRomanticPadLoop();
 
   let lastTime = startTime;
 
@@ -965,29 +1227,55 @@ function startBrailleScreen(unlockedQuoteText = "") {
     lastTime = now;
     const t = elapsed / 1000;
 
-    // Pure black background
     ctx.fillStyle = "#000000";
     ctx.fillRect(0, 0, cssW, cssH);
 
-    // Pulsing pink glow behind portrait
-    const glowPulse = 0.11 + 0.07 * Math.sin(t * 1.5);
+    // Rose red glow ramps up after assembly
+    const redProgress = isRose
+      ? Math.min(1, Math.max(0, (elapsed - assemblyDuration * 0.85) / colorShiftDuration))
+      : 0;
+
+    const glowPulse = 0.11 + 0.08 * Math.sin(t * 1.5);
     const radGrad = ctx.createRadialGradient(
       cssW * 0.5, cssH * 0.44, cssW * 0.06,
       cssW * 0.5, cssH * 0.48, cssW * 0.62
     );
-    radGrad.addColorStop(0, `rgba(255, 70, 155, ${glowPulse.toFixed(3)})`);
-    radGrad.addColorStop(0.6, `rgba(255, 42, 112, ${(glowPulse * 0.35).toFixed(3)})`);
+    if (isRose) {
+      const rGlow = Math.round(255 * (0.85 + 0.15 * redProgress));
+      const gGlow = Math.round(110 * (1 - redProgress) + 20 * redProgress);
+      const bGlow = Math.round(180 * (1 - redProgress) + 55 * redProgress);
+      radGrad.addColorStop(0, `rgba(${rGlow}, ${gGlow}, ${bGlow}, ${(glowPulse * (1 + redProgress * 0.5)).toFixed(3)})`);
+      radGrad.addColorStop(0.6, `rgba(220, 15, 55, ${(glowPulse * 0.38).toFixed(3)})`);
+    } else {
+      radGrad.addColorStop(0, `rgba(255, 70, 155, ${glowPulse.toFixed(3)})`);
+      radGrad.addColorStop(0.6, `rgba(255, 42, 112, ${(glowPulse * 0.35).toFixed(3)})`);
+    }
     radGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = radGrad;
     ctx.fillRect(0, 0, cssW, cssH);
 
-    // Slow gentle sway after/during assembly
     const swayProgress = Math.min(1, elapsed / assemblyDuration);
     const swayX = Math.sin(t * 0.85) * 4.0 * swayProgress;
     const swayY = Math.cos(t * 0.6) * 2.2 * swayProgress;
 
     const revealCount = Math.min(totalCells, Math.floor((elapsed / assemblyDuration) * totalCells));
     const pinkPulse = Math.sin(t * 1.8) * 14;
+
+    // Sync soft harp/music-box chimes with top-to-bottom rendering
+    if (elapsed < assemblyDuration) {
+      const chimeStep = Math.floor((elapsed / assemblyDuration) * 28);
+      if (chimeStep > lastChimeStep) {
+        lastChimeStep = chimeStep;
+        const noteFreq = harpScale[chimeStep % harpScale.length];
+        playSoftNote(noteFreq, 1.35, 0.09, "triangle");
+      }
+    } else if (!bloomPlayed) {
+      bloomPlayed = true;
+      // Romantic bloom swell when full image/rose completes
+      [523.25, 659.25, 783.99, 987.77].forEach((f, idx) => {
+        setTimeout(() => playSoftNote(f, 2.8, 0.11, "sine"), idx * 95);
+      });
+    }
 
     ctx.font = fontSpec;
     ctx.textBaseline = "top";
@@ -1002,29 +1290,52 @@ function startBrailleScreen(unlockedQuoteText = "") {
       let drawX = cell.c * cellW + swayX + cell.scatterX * (1 - ease);
       let drawY = cell.r * cellH + swayY + cell.scatterY * (1 - ease);
 
-      // Moving hair wave once settled
       if (cell.isHairEdge && p >= 1) {
         drawX += Math.sin(t * 2.0 + cell.r * 0.28 + cell.c * 0.1) * 1.3;
       }
 
-      // While assembling, flicker through ASCII/Braille symbols before locking in
       const glyph = p < 0.72
-        ? randomBraille[Math.floor((elapsed * 0.03 + i) % randomBraille.length)]
+        ? (isRose
+            ? nameLetters[Math.floor((elapsed * 0.02 + i) % nameLetters.length)]
+            : randomBraille[Math.floor((elapsed * 0.03 + i) % randomBraille.length)])
         : cell.ch;
 
       const g = cell.shade;
-      const rCol = Math.min(255, Math.max(40, Math.round(g + pinkPulse * 0.4)));
-      const gCol = Math.min(255, Math.max(35, Math.round(g * 0.88)));
-      const bCol = Math.min(255, Math.max(40, Math.round(g * 0.94 + pinkPulse * 0.5)));
-
-      ctx.fillStyle = p < 1
-        ? `rgba(255, 130, 195, ${(0.45 + 0.55 * p).toFixed(2)})`
-        : `rgb(${rCol},${gCol},${bCol})`;
+      if (isRose) {
+        // Start silver/soft-white, slowly turn into glowing crimson red (and green stem/leaves)
+        if (cell.kind === "petal") {
+          const targetR = Math.min(255, Math.round(g * 1.08 + Math.sin(t * 2.2) * 14));
+          const targetG = Math.round(g * 0.10);
+          const targetB = Math.round(g * 0.22);
+          const rCol = Math.round(g * (1 - redProgress) + targetR * redProgress);
+          const gCol = Math.round(g * (1 - redProgress) + targetG * redProgress);
+          const bCol = Math.round(g * (1 - redProgress) + targetB * redProgress);
+          ctx.fillStyle = p < 1
+            ? `rgba(255, 220, 230, ${(0.45 + 0.55 * p).toFixed(2)})`
+            : `rgb(${rCol},${gCol},${bCol})`;
+        } else {
+          const targetR = Math.round(g * 0.18);
+          const targetG = Math.min(255, Math.round(g * 0.92));
+          const targetB = Math.round(g * 0.30);
+          const rCol = Math.round(g * (1 - redProgress) + targetR * redProgress);
+          const gCol = Math.round(g * (1 - redProgress) + targetG * redProgress);
+          const bCol = Math.round(g * (1 - redProgress) + targetB * redProgress);
+          ctx.fillStyle = p < 1
+            ? `rgba(210, 255, 220, ${(0.45 + 0.55 * p).toFixed(2)})`
+            : `rgb(${rCol},${gCol},${bCol})`;
+        }
+      } else {
+        const rCol = Math.min(255, Math.max(40, Math.round(g + pinkPulse * 0.4)));
+        const gCol = Math.min(255, Math.max(35, Math.round(g * 0.88)));
+        const bCol = Math.min(255, Math.max(40, Math.round(g * 0.94 + pinkPulse * 0.5)));
+        ctx.fillStyle = p < 1
+          ? `rgba(255, 130, 195, ${(0.45 + 0.55 * p).toFixed(2)})`
+          : `rgb(${rCol},${gCol},${bCol})`;
+      }
 
       ctx.fillText(glyph, drawX, drawY);
     }
 
-    // Floating hearts around portrait
     for (let h = 0; h < hearts.length; h++) {
       const ht = hearts[h];
       ht.y -= ht.speed * dt;
@@ -1064,6 +1375,7 @@ reopenPortalBtn.addEventListener("click", () => {
   goodbyeCard.classList.add("hidden");
   openingCard.classList.remove("hidden");
   initOpeningScreen();
+  check24HourLock();
 });
 
 // ----------------------------------------------------
@@ -1117,6 +1429,14 @@ exportRepliesBtn.addEventListener("click", () => {
   a.click();
   URL.revokeObjectURL(url);
 });
+
+if (reset24hBtn) {
+  reset24hBtn.addEventListener("click", () => {
+    localStorage.removeItem(STORAGE_LAST_COMPLETED_AT);
+    check24HourLock();
+    alert("24-hour lock reset ho gaya! Ab app dubara test ki ja sakti hai.");
+  });
+}
 
 clearRepliesBtn.addEventListener("click", () => {
   if (confirm("Kya aap saved answers ki history clear karna chahte hain?")) {
