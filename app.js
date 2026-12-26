@@ -61,11 +61,13 @@ const STORAGE_NOTIF_LOCKED = "saad_aneeza_notif_locked"; // "true"
 // State
 let allQuotes = [];
 let desiresData = null;
+let brailleData = null;
 let currentDayGame = null;
 let currentQuoteStep = 1;
 let dailyThreeQuotes = [];
 let isBirthdayToday = false;
 let currentEmojiSet = ["💖", "❤️", "🥰", "✨", "🌹", "🌸", "💌"];
+let brailleAnimFrameId = null;
 
 // DOM Elements
 const emojiContainer = document.getElementById("emoji-container");
@@ -78,6 +80,10 @@ const openingCard = document.getElementById("opening-card");
 const birthdayCard = document.getElementById("birthday-card");
 const gameCard = document.getElementById("game-card");
 const goodbyeCard = document.getElementById("goodbye-card");
+const brailleScreen = document.getElementById("braille-screen");
+const brailleCanvas = document.getElementById("braille-canvas");
+const brailleQuoteText = document.getElementById("braille-quote-text");
+const brailleLogoutBtn = document.getElementById("braille-logout-btn");
 
 const startBtn = document.getElementById("start-btn");
 const claimBdayQuoteBtn = document.getElementById("claim-bday-quote-btn");
@@ -175,12 +181,14 @@ function formatTime12H(time24) {
 // ----------------------------------------------------
 async function initAppData() {
   try {
-    const [quotesRes, desiresRes] = await Promise.all([
+    const [quotesRes, desiresRes, brailleRes] = await Promise.all([
       fetch("love.json"),
-      fetch("desires.json")
+      fetch("desires.json"),
+      fetch("braille_art.json")
     ]);
     allQuotes = await quotesRes.json();
     desiresData = await desiresRes.json();
+    brailleData = await brailleRes.json();
   } catch (err) {
     console.error("Data fetch error fallback", err);
   }
@@ -593,21 +601,25 @@ function onSelectQ1(selectedOpt, btnElement) {
   q1Options.querySelectorAll(".option-btn").forEach(b => b.classList.remove("selected"));
   btnElement.classList.add("selected");
 
-  const s1 = currentDayGame.stage1_question;
-  revQText.textContent = s1.reverse_question;
-  revOptions.innerHTML = "";
+  logHerReply(
+    "Marhala 1: Aaj Ka Sawaal",
+    currentDayGame.stage1_question.question,
+    userQ1Choice,
+    {
+      saad_choice: currentDayGame.stage1_question.saad_choice,
+      matched: userQ1Choice.trim().toLowerCase() === currentDayGame.stage1_question.saad_choice.trim().toLowerCase()
+    }
+  );
 
-  s1.reverse_options.forEach((opt) => {
-    const btn = document.createElement("button");
-    btn.className = "option-btn";
-    btn.type = "button";
-    btn.innerHTML = `<span>${opt}</span> <span>❤️</span>`;
-    btn.onclick = () => onSelectRev(opt, btn);
-    revOptions.appendChild(btn);
-  });
-
-  reverseQBox.classList.remove("hidden");
-  reverseQBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  triggerSaadShiftLoader(
+    "Ruko meri jaan, main dekh raha hoon...",
+    "Tumhare is jawab par mera kya dil keh raha hai, main dekh raha hoon...",
+    "Saad tumhare jawab ko check kar raha hai... ❤️",
+    () => {
+      stage1Panel.classList.add("hidden");
+      startStage2();
+    }
+  );
 }
 
 function onSelectRev(selectedOpt, btnElement) {
@@ -667,13 +679,13 @@ function showVerdict() {
     verdictIcon.textContent = "🎉❤️";
     verdictTitle.textContent = "Wahhh meri jaan! Bilkul theek!";
     verdictMsg.innerHTML = `<strong>Aneeza, tum toh mere dil ki har baat pehle hi jaan leti ho!</strong><br><br>${s1.reveal_reaction}<br><br>Aur ye jaan kar k tumhein bhi <em>"${userRevChoice}"</em> acha lagta hai, mera dil bohot khush ho gaya hai!`;
-    showQuoteBtn.textContent = "Meri jaan pehla quote parho (1 / 3) ✨";
+    showQuoteBtn.textContent = "Meri jaan apna romantic quote parho ✨";
     showQuoteBtn.onclick = () => renderQuote(1);
   } else {
     verdictIcon.textContent = "😊❤️";
     verdictTitle.textContent = "Hahaha qareeb pohanch gayi theen meri jaan!";
     verdictMsg.innerHTML = `Tumhara andaza tha <em>"${userQ1Choice}"</em>, magar mujhe sab se zyada pyara lagta hai: <br><strong>"${s1.saad_choice}"</strong>!<br><br>Lekin fikar na karo, main tumhein har haal mein apna piyaar dikhaunga. Dekho maine tumhare liye kya likha hai:`;
-    showQuoteBtn.textContent = "Meri jaan apna pehla quote parho ❤️";
+    showQuoteBtn.textContent = "Meri jaan apna romantic quote parho ❤️";
     showQuoteBtn.onclick = () => renderQuote(1);
   }
 }
@@ -689,7 +701,7 @@ function startStage2() {
   stage2Panel.classList.remove("hidden");
 
   const s2 = currentDayGame.stage2_challenge;
-  s2Prompt.textContent = "Meri jaan doosra quote kholne k liye, mere liye 1 pyari si romantic baat likho:";
+  s2Prompt.textContent = "Meri jaan, mere liye 1 pyari si romantic baat likho:";
   s2Instruction.innerHTML = `🌸 <strong>Chhota sa Note:</strong> Ye message Saad ko direct send nahi hoga! Yahan bina kisi jhijhak k mere liye koi bhi pyari si baat ya dua likho ta k system hum dono ki sweet profile ko update kar sakay! 😉`;
   s2Input.placeholder = "Meri jaan yahan mere liye koi pyari si romantic baat likho...";
   s2Input.value = "";
@@ -700,7 +712,7 @@ s2Input.addEventListener("input", () => {
   const words = s2Input.value.trim().split(/\s+/).filter(w => w.length > 0);
   const minWords = currentDayGame.stage2_challenge.min_words || 4;
   if (words.length >= minWords) {
-    s2Counter.textContent = `✨ ${words.length} pyare alfaaz! Doosra quote kholne k liye ready.`;
+    s2Counter.textContent = `✨ ${words.length} pyare alfaaz! Apna tohfa dekhne k liye ready.`;
     s2Counter.style.color = "#10b981";
   } else {
     s2Counter.textContent = `${words.length} / ${minWords} alfaaz likhay gaye... thora aur likho meri jaan ❤️`;
@@ -731,10 +743,14 @@ submitS2Btn.addEventListener("click", () => {
   triggerSaadShiftLoader(
     "Meri jaan main tumhari baat parh raha hoon...",
     "Tumhare in pyare alfaaz ne mere dil ko bohot khush kar diya hai...",
-    "Tumhare liye doosra quote unlock kiya ja raha hai... 💌",
+    "Tumhare liye khaas surprise tayyar ho raha hai... ✨",
     () => {
       stage2Panel.classList.add("hidden");
-      renderQuote(2);
+      const quoteObj = dailyThreeQuotes[0];
+      if (quoteObj) {
+        markQuoteAsUsed(quoteObj.quote_id);
+      }
+      startBrailleScreen(quoteObj ? quoteObj.quote : "");
     }
   );
 });
@@ -805,26 +821,16 @@ function renderQuote(stepNumber, isBirthdayDirect = false) {
   if (isBirthdayDirect || isBirthdayToday) {
     quoteNumberTag.textContent = "Khaas Salgirah Edition 🎂";
     bdayBadge.classList.remove("hidden");
-    nextStageBtn.textContent = "Salgirah Mubarak, Meri Jaan! 🥰";
-    nextStageBtn.onclick = () => exitSanctuary();
+    nextStageBtn.textContent = "Meri jaan apna khaas tohfa dekho ✨🎂";
+    nextStageBtn.onclick = () => startBrailleScreen();
     logoutBtn.textContent = "Dil mein mehfooz karo & app band karo 🌙";
   } else {
-    quoteNumberTag.textContent = `Quote ${stepNumber} / 3`;
+    quoteNumberTag.textContent = "Aaj Ka Khaas Quote ❤️";
     bdayBadge.classList.add("hidden");
-
-    if (stepNumber === 1) {
-      nextStageBtn.textContent = "Meri jaan doosra quote kholo 💌";
-      nextStageBtn.onclick = () => startStage2();
-      logoutBtn.classList.remove("hidden");
-    } else if (stepNumber === 2) {
-      nextStageBtn.textContent = "Meri jaan aakhri teesra quote kholo ❤️";
-      nextStageBtn.onclick = () => startStage3();
-      logoutBtn.classList.remove("hidden");
-    } else if (stepNumber === 3) {
-      nextStageBtn.textContent = "Aur quote chahiye meri jaan? (Yahan click karo) 😊";
-      nextStageBtn.onclick = () => showRefusalScreen();
-      logoutBtn.textContent = "Meri jaan abhi k liye kafi hai (App band karo) 🌙";
-    }
+    nextStageBtn.textContent = "Meri jaan apna khaas tohfa dekho ✨💖";
+    nextStageBtn.onclick = () => startBrailleScreen();
+    logoutBtn.classList.remove("hidden");
+    logoutBtn.textContent = "Meri jaan abhi k liye kafi hai (App band karo) 🌙";
   }
 
   quoteDisplayPanel.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -846,32 +852,210 @@ refusalCloseBtn.addEventListener("click", () => {
 // 11. PROGRESS BAR & EXIT
 // ----------------------------------------------------
 function updateProgressBar(step) {
-  progStep1.classList.remove("active", "completed");
-  progStep2.classList.remove("active", "completed");
-  progStep3.classList.remove("active", "completed");
-  progLine1.classList.remove("filled");
-  progLine2.classList.remove("filled");
+  if (progStep1) {
+    progStep1.classList.remove("active", "completed");
+    if (step === 1) progStep1.classList.add("active");
+  }
+  if (progStep2) progStep2.classList.remove("active", "completed");
+  if (progStep3) progStep3.classList.remove("active", "completed");
+  if (progLine1) progLine1.classList.remove("filled");
+  if (progLine2) progLine2.classList.remove("filled");
+}
 
-  if (step === 1) {
-    progStep1.classList.add("active");
-  } else if (step === 2) {
-    progStep1.classList.add("completed");
-    progLine1.classList.add("filled");
-    progStep2.classList.add("active");
-  } else if (step === 3) {
-    progStep1.classList.add("completed");
-    progStep2.classList.add("completed");
-    progLine1.classList.add("filled");
-    progLine2.classList.add("filled");
-    progStep3.classList.add("active");
+function stopBrailleAnimation() {
+  if (brailleAnimFrameId !== null) {
+    cancelAnimationFrame(brailleAnimFrameId);
+    brailleAnimFrameId = null;
   }
 }
 
+function startBrailleScreen(unlockedQuoteText = "") {
+  stopBrailleAnimation();
+  gameCard.classList.add("hidden");
+  birthdayCard.classList.add("hidden");
+  brailleScreen.classList.remove("hidden");
+
+  if (brailleQuoteText) {
+    brailleQuoteText.textContent = unlockedQuoteText ? `“${unlockedQuoteText}”` : "";
+  }
+
+  if (!brailleData || !brailleData.portraits || brailleData.portraits.length === 0) {
+    return;
+  }
+
+  const SHADE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const portrait = getRandom(brailleData.portraits);
+  const cols = brailleData.cols || 72;
+  const rows = brailleData.rows || 46;
+
+  // Build non-empty cells ordered top-to-bottom, left-to-right
+  const cells = [];
+  for (let r = 0; r < rows; r++) {
+    const bRow = portrait.b[r] || "";
+    const sRow = portrait.s[r] || "";
+    for (let c = 0; c < cols; c++) {
+      const ch = bRow[c] || "\u2800";
+      if (ch === "\u2800") continue;
+      const shadeIdx = SHADE_ALPHABET.indexOf(sRow[c] || "A");
+      const shade = Math.max(42, Math.round(((shadeIdx >= 0 ? shadeIdx : 20) / 63) * 255));
+      // Identify outer/hair cells for subtle moving hair animation
+      const isHairEdge = r < 16 || c < 20 || c > cols - 21;
+      cells.push({
+        r,
+        c,
+        ch,
+        shade,
+        isHairEdge,
+        scatterX: (Math.random() - 0.5) * 44,
+        scatterY: (Math.random() - 0.5) * 32 - 10,
+        flickerPhase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  // Size canvas responsively for mobile screen with high-DPI sharpness
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const maxW = Math.min(window.innerWidth * 0.94, 420);
+  const maxH = window.innerHeight * 0.72;
+  const cellAspect = 1.72; // height / width for monospace Braille
+  let cellW = maxW / cols;
+  let cellH = cellW * cellAspect;
+  if (cellH * rows > maxH) {
+    cellH = maxH / rows;
+    cellW = cellH / cellAspect;
+  }
+
+  const cssW = Math.floor(cols * cellW);
+  const cssH = Math.floor(rows * cellH);
+  brailleCanvas.style.width = `${cssW}px`;
+  brailleCanvas.style.height = `${cssH}px`;
+  brailleCanvas.width = Math.floor(cssW * dpr);
+  brailleCanvas.height = Math.floor(cssH * dpr);
+
+  const ctx = brailleCanvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const fontSize = Math.max(5.5, cellH * 0.98);
+  const fontSpec = `${fontSize.toFixed(1)}px "Courier New", Consolas, "Segoe UI Symbol", monospace`;
+
+  // Floating hearts state
+  const heartChars = ["♥", "💖", "💕"];
+  const hearts = Array.from({ length: 18 }, () => ({
+    x: Math.random() * cssW,
+    y: cssH + Math.random() * cssH * 0.6,
+    speed: 18 + Math.random() * 24,
+    drift: (Math.random() - 0.5) * 18,
+    size: 10 + Math.random() * 10,
+    phase: Math.random() * Math.PI * 2,
+    char: getRandom(heartChars),
+    alpha: 0.35 + Math.random() * 0.45
+  }));
+
+  const startTime = performance.now();
+  const totalCells = cells.length;
+  const assemblyDuration = 4800; // 4.8s slow top-to-bottom reveal
+  const settleDuration = 550;    // 0.55s per char scatter -> attach
+  const randomBraille = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏", "⣿", "⠿", "⠛", "⠒"];
+
+  let lastTime = startTime;
+
+  function renderFrame(now) {
+    const elapsed = now - startTime;
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    const t = elapsed / 1000;
+
+    // Pure black background
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    // Pulsing pink glow behind portrait
+    const glowPulse = 0.11 + 0.07 * Math.sin(t * 1.5);
+    const radGrad = ctx.createRadialGradient(
+      cssW * 0.5, cssH * 0.44, cssW * 0.06,
+      cssW * 0.5, cssH * 0.48, cssW * 0.62
+    );
+    radGrad.addColorStop(0, `rgba(255, 70, 155, ${glowPulse.toFixed(3)})`);
+    radGrad.addColorStop(0.6, `rgba(255, 42, 112, ${(glowPulse * 0.35).toFixed(3)})`);
+    radGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = radGrad;
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    // Slow gentle sway after/during assembly
+    const swayProgress = Math.min(1, elapsed / assemblyDuration);
+    const swayX = Math.sin(t * 0.85) * 4.0 * swayProgress;
+    const swayY = Math.cos(t * 0.6) * 2.2 * swayProgress;
+
+    const revealCount = Math.min(totalCells, Math.floor((elapsed / assemblyDuration) * totalCells));
+    const pinkPulse = Math.sin(t * 1.8) * 14;
+
+    ctx.font = fontSpec;
+    ctx.textBaseline = "top";
+
+    for (let i = 0; i < revealCount; i++) {
+      const cell = cells[i];
+      const cellStart = (i / totalCells) * assemblyDuration;
+      const age = elapsed - cellStart;
+      const p = Math.min(1, Math.max(0, age / settleDuration));
+      const ease = 1 - Math.pow(1 - p, 3);
+
+      let drawX = cell.c * cellW + swayX + cell.scatterX * (1 - ease);
+      let drawY = cell.r * cellH + swayY + cell.scatterY * (1 - ease);
+
+      // Moving hair wave once settled
+      if (cell.isHairEdge && p >= 1) {
+        drawX += Math.sin(t * 2.0 + cell.r * 0.28 + cell.c * 0.1) * 1.3;
+      }
+
+      // While assembling, flicker through ASCII/Braille symbols before locking in
+      const glyph = p < 0.72
+        ? randomBraille[Math.floor((elapsed * 0.03 + i) % randomBraille.length)]
+        : cell.ch;
+
+      const g = cell.shade;
+      const rCol = Math.min(255, Math.max(40, Math.round(g + pinkPulse * 0.4)));
+      const gCol = Math.min(255, Math.max(35, Math.round(g * 0.88)));
+      const bCol = Math.min(255, Math.max(40, Math.round(g * 0.94 + pinkPulse * 0.5)));
+
+      ctx.fillStyle = p < 1
+        ? `rgba(255, 130, 195, ${(0.45 + 0.55 * p).toFixed(2)})`
+        : `rgb(${rCol},${gCol},${bCol})`;
+
+      ctx.fillText(glyph, drawX, drawY);
+    }
+
+    // Floating hearts around portrait
+    for (let h = 0; h < hearts.length; h++) {
+      const ht = hearts[h];
+      ht.y -= ht.speed * dt;
+      const xPos = ht.x + Math.sin(t * 1.4 + ht.phase) * ht.drift;
+      if (ht.y < -24) {
+        ht.y = cssH + 16;
+        ht.x = Math.random() * cssW;
+      }
+      const edgeFade = Math.min(1, Math.max(0, ht.y / 60)) * Math.min(1, Math.max(0, (cssH - ht.y) / 40));
+      ctx.font = `${ht.size.toFixed(0)}px sans-serif`;
+      ctx.fillStyle = `rgba(255, 105, 180, ${(ht.alpha * edgeFade).toFixed(2)})`;
+      ctx.fillText(ht.char, xPos, ht.y);
+    }
+
+    brailleAnimFrameId = requestAnimationFrame(renderFrame);
+  }
+
+  brailleAnimFrameId = requestAnimationFrame(renderFrame);
+}
+
 function exitSanctuary() {
+  stopBrailleAnimation();
+  brailleScreen.classList.add("hidden");
   gameCard.classList.add("hidden");
   birthdayCard.classList.add("hidden");
   goodbyeCard.classList.remove("hidden");
   triggerBurstAt(window.innerWidth / 2, window.innerHeight / 2);
+}
+
+if (brailleLogoutBtn) {
+  brailleLogoutBtn.addEventListener("click", exitSanctuary);
 }
 
 logoutBtn.addEventListener("click", exitSanctuary);

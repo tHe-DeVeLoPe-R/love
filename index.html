@@ -90,8 +90,7 @@
           </span>
           <span class="btn-hearts">💖✨</span>
         </button>
-        <p class="tap-hint">Meri jaan yahan tap karo gi toh 3 mazay k quote jo tumhari mohabbat mein likhay hain aur is
-          software ko train kiya hai wo unlock kar sako gi...</p>
+        <p class="tap-hint">Meri jaan yahan tap karo gi toh 1 pyara sa sawal, 1 romantic quote aur tumhare liye ek khaas surprise khulega...</p>
 
         <!-- Notification Bell Button -->
         <button id="notif-bell-btn" class="notif-bell-btn" type="button">
@@ -143,21 +142,11 @@
     <!-- ============================================== -->
     <section id="game-card" class="interactive-card hidden">
 
-      <!-- Progress Bar (Quote 1, 2, 3) -->
+      <!-- Single Step Header -->
       <div class="game-progress-bar">
         <div class="progress-step active" id="prog-step-1">
           <span class="dot"></span>
-          <span class="lbl">Quote 1</span>
-        </div>
-        <div class="progress-line" id="prog-line-1"></div>
-        <div class="progress-step" id="prog-step-2">
-          <span class="dot"></span>
-          <span class="lbl">Quote 2</span>
-        </div>
-        <div class="progress-line" id="prog-line-2"></div>
-        <div class="progress-step" id="prog-step-3">
-          <span class="dot"></span>
-          <span class="lbl">Quote 3</span>
+          <span class="lbl">Aaj Ka Khaas Sawaal &amp; Tohfa ✨</span>
         </div>
       </div>
 
@@ -212,7 +201,7 @@
         </div>
 
         <button id="submit-s2-btn" class="continue-btn" type="button">
-          Meri jaan yahan click kar k doosra quote kholo 💖
+          Meri jaan yahan click karo aur apna tohfa dekho 💖
         </button>
       </div>
 
@@ -301,6 +290,20 @@
     </section>
 
   </main>
+
+  <!-- ============================================== -->
+  <!-- SCREEN 5: FULL-BLACK BRAILLE ASCII ART SCREEN  -->
+  <!-- ============================================== -->
+  <section id="braille-screen" class="braille-screen hidden" aria-label="Aneeza Braille Portrait">
+    <div class="braille-stage">
+      <canvas id="braille-canvas" class="braille-canvas"></canvas>
+      <div class="braille-love-msg">Love You Aneeza ♥</div>
+      <p id="braille-quote-text" class="braille-quote-text"></p>
+      <button id="braille-logout-btn" class="braille-logout-btn" type="button">
+        Logout / App Band Karo 🌙
+      </button>
+    </div>
+  </section>
 
   <!-- MODAL: ANEEZA TIME SETTING MODAL (PERMANENT ONE-TIME SETTING) -->
   <div id="time-picker-modal" class="saad-modal hidden">

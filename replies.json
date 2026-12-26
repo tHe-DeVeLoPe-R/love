@@ -1,0 +1,34 @@
+[
+  {
+    "timestamp": "2026-12-26 03:27:39 PM",
+    "date": "2026-12-26",
+    "stage": "Marhala 1: Shohar Ki Pasand Aur Reverse Sawaal",
+    "question": "Aneeza, zara socho aur batao: Saad jab tumse piyaar ka izhar karta hai, toh usay kahan kiss karna sab se zyada pyara lagta hai? | Reverse: Aur ab sach batao: Saad ki taraf se tumhein sab se zyada konsi sweet kiss achi lagti hai?",
+    "her_reply": "Mera andaza: \"Tumhare soft cheeks (gaalon) par meethi si kiss\" | Aneeza khud kahan chahti hai: \"Forehead par pyari si izzat wali kiss\"",
+    "details": {
+      "saad_choice": "Tumhare forehead (mathey) par izzat aur piyaar se",
+      "matched": false
+    }
+  },
+  {
+    "timestamp": "2026-12-26 03:30:35 PM",
+    "date": "2026-12-26",
+    "stage": "Marhala 1: Aaj Ka Sawaal",
+    "question": "Aneeza, zara socho aur batao: Saad jab tumse piyaar ka izhar karta hai, toh usay kahan kiss karna sab se zyada pyara lagta hai?",
+    "her_reply": "Tumhare soft cheeks (gaalon) par meethi si kiss",
+    "details": {
+      "saad_choice": "Tumhare forehead (mathey) par izzat aur piyaar se",
+      "matched": false
+    }
+  },
+  {
+    "timestamp": "2026-12-26 03:31:05 PM",
+    "date": "2026-12-26",
+    "stage": "Marhala 2: Aneeza Ka Message (Tricky Question)",
+    "question": "Doosra sweet quote unlock karne k liye, Saad k liye 1 pyara sa sentence likhein:",
+    "her_reply": "love you meri jan",
+    "details": {
+      "word_count": 4
+    }
+  }
+]
