@@ -59,7 +59,9 @@ const STORAGE_NOTIF_TIME = "saad_aneeza_notif_time"; // e.g. "19:30"
 const STORAGE_NOTIF_LOCKED = "saad_aneeza_notif_locked"; // "true"
 const STORAGE_SURPRISE_HISTORY = "saad_aneeza_surprise_history_v1";
 const STORAGE_LAST_COMPLETED_AT = "saad_aneeza_last_completed_at_v1";
+const STORAGE_QUOTE_HISTORY_14D = "saad_aneeza_quote_history_14d_v1";
 const LOCK_DURATION_MS = 24 * 60 * 60 * 1000;
+const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
 // State
 let allQuotes = [];
@@ -290,6 +292,74 @@ function chooseTodaysSurpriseType() {
   const updated = [...last, chosen].slice(-2);
   localStorage.setItem(STORAGE_SURPRISE_HISTORY, JSON.stringify({ lastTypes: updated }));
   return chosen;
+}
+
+function getQuoteHistory14D() {
+  try {
+    const raw = localStorage.getItem(STORAGE_QUOTE_HISTORY_14D);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function recordShownQuote14D(quoteText) {
+  if (!quoteText) return;
+  const now = Date.now();
+  const history = getQuoteHistory14D();
+  // Keep up to 30 days of history so 14-day window + older repeatable pool are tracked
+  const pruned = history.filter(item => item && item.timestamp && (now - item.timestamp) < (30 * 24 * 60 * 60 * 1000));
+  pruned.push({ quote: quoteText.trim(), timestamp: now });
+  localStorage.setItem(STORAGE_QUOTE_HISTORY_14D, JSON.stringify(pruned));
+}
+
+async function fetchFreshDailyQuote() {
+  const now = Date.now();
+  const history = getQuoteHistory14D();
+  const recent14d = history.filter(item => item && item.timestamp && (now - item.timestamp) < FOURTEEN_DAYS_MS);
+  const recentSet = new Set(recent14d.map(item => item.quote.trim().toLowerCase()));
+
+  // 1. Try Groq API first for a brand-new 10-30 word Roman Urdu quote
+  try {
+    const res = await fetch("/api/generate_quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recent_quotes: recent14d.map(x => x.quote) })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const q = (data.quote || "").trim();
+      if (q && !recentSet.has(q.toLowerCase())) {
+        recordShownQuote14D(q);
+        return q;
+      }
+    }
+  } catch (e) {
+    console.warn("Groq quote fallback to local pool:", e);
+  }
+
+  // 2. Fallback: pick from love.json excluding anything shown in last 14 days
+  const pool = allQuotes.filter(q => q.quote_id !== "birthdayquote" && !recentSet.has((q.quote || "").trim().toLowerCase()));
+  if (pool.length > 0) {
+    const picked = getRandom(pool);
+    markQuoteAsUsed(picked.quote_id);
+    recordShownQuote14D(picked.quote);
+    return picked.quote;
+  }
+
+  // 3. After 14+ days, allow repeating the oldest quote from >= 14 days ago
+  const older = history
+    .filter(item => item && item.timestamp && (now - item.timestamp) >= FOURTEEN_DAYS_MS)
+    .sort((a, b) => a.timestamp - b.timestamp);
+  if (older.length > 0) {
+    recordShownQuote14D(older[0].quote);
+    return older[0].quote;
+  }
+
+  const fallback = dailyThreeQuotes[0] ? dailyThreeQuotes[0].quote : "Aneeza meri jaan, tumhari muskurahat meri har subah aur har raat ka sukoon hai.";
+  recordShownQuote14D(fallback);
+  return fallback;
 }
 
 function getUsedQuoteIds() {
@@ -822,19 +892,18 @@ submitS2Btn.addEventListener("click", () => {
   triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
   unlockRomanticAudio();
 
+  const quotePromise = fetchFreshDailyQuote();
+
   triggerSaadShiftLoader(
     "Unlocking today's surprise for you...",
     "Meri jaan bas ek pal...",
     "Unlocking today's surprise for you... ❤️",
-    () => {
+    async () => {
+      const freshQuote = await quotePromise;
       stage2Panel.classList.add("hidden");
-      const quoteObj = dailyThreeQuotes[0];
-      if (quoteObj) {
-        markQuoteAsUsed(quoteObj.quote_id);
-      }
       markCompletedForToday();
       const surpriseType = chooseTodaysSurpriseType();
-      startBrailleScreen(quoteObj ? quoteObj.quote : "", surpriseType);
+      startBrailleScreen(freshQuote, surpriseType);
     }
   );
 });

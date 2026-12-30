@@ -1,6 +1,7 @@
-# Ignore user personal images
+# Ignore user personal images and env secrets
 images/
 images/*
+.env
 
 # OS generated files
 Thumbs.db
