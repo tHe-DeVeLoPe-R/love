@@ -1399,6 +1399,38 @@ html, body {
   background: rgba(255, 42, 112, 0.25);
 }
 
+.braille-flower-heading {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #ffe4ec;
+  text-align: center;
+  letter-spacing: 0.5px;
+  text-shadow: 0 0 12px rgba(255, 110, 180, 0.55);
+  margin-top: 2px;
+}
+
+.reveal-real-flower-btn {
+  background: linear-gradient(135deg, #ff2a70, #ff6eb4);
+  border: none;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.98rem;
+  font-weight: 700;
+  padding: 13px 26px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(255, 42, 112, 0.55);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  animation: pinkMsgPulse 2.4s ease-in-out infinite;
+}
+
+.reveal-real-flower-btn:hover,
+.reveal-real-flower-btn:active {
+  transform: scale(1.04);
+  box-shadow: 0 8px 28px rgba(255, 42, 112, 0.8);
+}
+
 /* Mobile Responsiveness */
 @media (max-width: 380px) {
   .photo-frame-container {

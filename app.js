@@ -87,6 +87,9 @@ const gameCard = document.getElementById("game-card");
 const goodbyeCard = document.getElementById("goodbye-card");
 const brailleScreen = document.getElementById("braille-screen");
 const brailleCanvas = document.getElementById("braille-canvas");
+const brailleFlowerHeading = document.getElementById("braille-flower-heading");
+const revealRealFlowerBtn = document.getElementById("reveal-real-flower-btn");
+const brailleLoveMsg = document.getElementById("braille-love-msg");
 const brailleQuoteText = document.getElementById("braille-quote-text");
 const brailleLogoutBtn = document.getElementById("braille-logout-btn");
 const brailleMuteBtn = document.getElementById("braille-mute-btn");
@@ -770,13 +773,19 @@ function onSelectQ1(selectedOpt, btnElement) {
     }
   );
 
+  unlockRomanticAudio();
+  const quotePromise = fetchFreshDailyQuote();
+
   triggerSaadShiftLoader(
     "Unlocking today's surprise for you...",
     "Meri jaan bas ek pal...",
     "Unlocking today's surprise for you... ❤️",
-    () => {
+    async () => {
+      const freshQuote = await quotePromise;
       stage1Panel.classList.add("hidden");
-      startStage2();
+      markCompletedForToday();
+      const flowerType = getRandom(["Rose", "Sunflower", "Tulip", "Lotus", "Daisy"]);
+      startBrailleScreen(freshQuote, "flower", flowerType);
     }
   );
 }
@@ -890,20 +899,14 @@ submitS2Btn.addEventListener("click", () => {
 
   const rect = submitS2Btn.getBoundingClientRect();
   triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
-  unlockRomanticAudio();
-
-  const quotePromise = fetchFreshDailyQuote();
 
   triggerSaadShiftLoader(
-    "Unlocking today's surprise for you...",
-    "Meri jaan bas ek pal...",
-    "Unlocking today's surprise for you... ❤️",
-    async () => {
-      const freshQuote = await quotePromise;
+    "Meri jaan tumhara paigham mehfooz ho raha hai...",
+    "Tumhare in pyare alfaaz ne mere dil ko bohot khush kar diya hai...",
+    "Allah Hafiz meri jaan ❤️",
+    () => {
       stage2Panel.classList.add("hidden");
-      markCompletedForToday();
-      const surpriseType = chooseTodaysSurpriseType();
-      startBrailleScreen(freshQuote, surpriseType);
+      exitSanctuary();
     }
   );
 });
@@ -1114,7 +1117,7 @@ function stopBrailleAnimation() {
   stopRomanticAudio();
 }
 
-function buildRoseCells(cols = 56, rows = 42) {
+function buildFlowerCells(flowerType = "Rose", cols = 56, rows = 42) {
   const cells = [];
   const name = "Aneeza";
   let idx = 0;
@@ -1129,22 +1132,65 @@ function buildRoseCells(cols = 56, rows = 42) {
 
       const dist = Math.hypot(nx, ny * 1.08);
       const ang = Math.atan2(ny, nx);
-      const outerR = 0.88 + 0.14 * Math.cos(5 * ang + 0.4) + 0.06 * Math.sin(3 * ang);
 
-      if (dist <= outerR) {
-        const spiral = Math.sin(dist * 13.5 - 3.0 * ang);
-        const ring = Math.cos(dist * 9.0 + 0.5 * Math.cos(4 * ang));
-        const rim = dist > outerR - 0.12 ? 1.0 : 0.0;
-        let val = 0.52 + 0.28 * spiral + 0.20 * ring + 0.25 * rim;
-        if (dist < 0.22) {
-          val = 0.85 + 0.15 * Math.cos(dist * 20 - 2 * ang);
+      if (flowerType === "Rose") {
+        const outerR = 0.88 + 0.14 * Math.cos(5 * ang + 0.4) + 0.06 * Math.sin(3 * ang);
+        if (dist <= outerR) {
+          const spiral = Math.sin(dist * 13.5 - 3.0 * ang);
+          const ring = Math.cos(dist * 9.0 + 0.5 * Math.cos(4 * ang));
+          const rim = dist > outerR - 0.12 ? 1.0 : 0.0;
+          let val = 0.52 + 0.28 * spiral + 0.20 * ring + 0.25 * rim;
+          if (dist < 0.22) val = 0.85 + 0.15 * Math.cos(dist * 20 - 2 * ang);
+          if (val > 0.34 || dist < 0.26) {
+            kind = "petal";
+            shade = Math.round(Math.max(95, Math.min(255, val * 225)));
+          }
         }
-        if (val > 0.34 || dist < 0.26) {
+      } else if (flowerType === "Sunflower") {
+        const petalR = 0.72 + 0.24 * Math.pow(Math.abs(Math.cos(9 * ang)), 1.5);
+        if (dist <= 0.34) {
+          kind = "center";
+          shade = Math.round(115 + 55 * Math.cos(dist * 22));
+        } else if (dist <= petalR) {
           kind = "petal";
-          shade = Math.round(Math.max(95, Math.min(255, val * 225)));
+          shade = Math.round(170 + 75 * Math.abs(Math.cos(9 * ang)));
+        }
+      } else if (flowerType === "Daisy") {
+        const petalR = 0.62 + 0.32 * Math.pow(Math.max(0, Math.cos(7 * ang)), 1.2);
+        if (dist <= 0.24) {
+          kind = "center";
+          shade = 215;
+        } else if (dist <= petalR) {
+          kind = "petal";
+          shade = Math.round(185 + 60 * Math.max(0, Math.cos(7 * ang)));
+        }
+      } else if (flowerType === "Tulip") {
+        // Classic tulip cup silhouette
+        if (ny >= -0.78 && ny <= 0.68) {
+          const tCup = (ny + 0.78) / 1.46; // 0 top, 1 base
+          const halfW = 0.42 + 0.26 * Math.sin(tCup * Math.PI * 0.85);
+          const topScallop = ny < -0.25
+            ? (-0.52 - 0.24 * Math.abs(Math.cos(nx * 4.5)))
+            : -0.8;
+          if (Math.abs(nx) <= halfW && ny >= topScallop) {
+            kind = "petal";
+            const ridge = Math.abs(Math.sin(nx * 5.2));
+            shade = Math.round(145 + 95 * ridge);
+          }
+        }
+      } else if (flowerType === "Lotus") {
+        // Wide symmetrical layered lotus crown
+        const lotusR = 0.65 + 0.28 * Math.pow(Math.abs(Math.sin(4 * ang)), 1.3);
+        if (ny <= 0.45 && dist <= lotusR) {
+          const layer = Math.cos(dist * 10.0) * 0.5 + 0.5;
+          if (layer > 0.22 || dist < 0.30) {
+            kind = "petal";
+            shade = Math.round(150 + 95 * layer);
+          }
         }
       }
 
+      // Stem & 2 leaves for all flowers
       if (kind === null && r > rows * 0.58) {
         const tStem = (r - rows * 0.58) / (rows * 0.42);
         const stemCx = (cols - 1) / 2.0 + Math.sin(tStem * 2.2) * 1.6;
@@ -1183,7 +1229,7 @@ function buildRoseCells(cols = 56, rows = 42) {
           ch,
           kind,
           shade,
-          isHairEdge: kind === "petal" && dist > 0.55,
+          isHairEdge: kind === "petal" && dist > 0.52,
           scatterX: (Math.random() - 0.5) * 64,
           scatterY: (Math.random() - 0.5) * 44 - 12
         });
@@ -1193,29 +1239,113 @@ function buildRoseCells(cols = 56, rows = 42) {
   return cells;
 }
 
-function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
+function getFlowerColors(flowerType, kind, shade, colorProgress, t) {
+  if (kind === "stem" || kind === "leaf") {
+    const tR = Math.round(shade * 0.18);
+    const tG = Math.min(255, Math.round(shade * 0.92));
+    const tB = Math.round(shade * 0.30);
+    return [
+      Math.round(shade * (1 - colorProgress) + tR * colorProgress),
+      Math.round(shade * (1 - colorProgress) + tG * colorProgress),
+      Math.round(shade * (1 - colorProgress) + tB * colorProgress)
+    ];
+  }
+  if (kind === "center") {
+    // Dark warm brown for Sunflower, golden yellow for Daisy
+    const tR = flowerType === "Daisy" ? 255 : Math.round(shade * 0.55);
+    const tG = flowerType === "Daisy" ? 210 : Math.round(shade * 0.30);
+    const tB = flowerType === "Daisy" ? 45 : Math.round(shade * 0.12);
+    return [
+      Math.round(shade * (1 - colorProgress) + tR * colorProgress),
+      Math.round(shade * (1 - colorProgress) + tG * colorProgress),
+      Math.round(shade * (1 - colorProgress) + tB * colorProgress)
+    ];
+  }
+  // Petal colors per flower
+  let tR = 255, tG = 40, tB = 80;
+  const pulse = Math.sin(t * 2.2) * 14;
+  if (flowerType === "Rose") {
+    tR = Math.min(255, Math.round(shade * 1.08 + pulse));
+    tG = Math.round(shade * 0.10);
+    tB = Math.round(shade * 0.22);
+  } else if (flowerType === "Sunflower") {
+    tR = Math.min(255, Math.round(shade * 1.05));
+    tG = Math.min(255, Math.round(shade * 0.85 + pulse * 0.4));
+    tB = Math.round(shade * 0.10);
+  } else if (flowerType === "Tulip") {
+    tR = Math.min(255, Math.round(shade * 1.05 + pulse * 0.4));
+    tG = Math.round(shade * 0.34);
+    tB = Math.round(shade * 0.60);
+  } else if (flowerType === "Lotus") {
+    tR = Math.min(255, Math.round(shade * 1.04));
+    tG = Math.min(255, Math.round(shade * 0.58 + pulse * 0.4));
+    tB = Math.min(255, Math.round(shade * 0.84));
+  } else if (flowerType === "Daisy") {
+    tR = Math.min(255, Math.round(shade * 1.02));
+    tG = Math.min(255, Math.round(shade * 1.00));
+    tB = Math.min(255, Math.round(shade * 0.96));
+  }
+  return [
+    Math.round(shade * (1 - colorProgress) + tR * colorProgress),
+    Math.round(shade * (1 - colorProgress) + tG * colorProgress),
+    Math.round(shade * (1 - colorProgress) + tB * colorProgress)
+  ];
+}
+
+function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType = "Rose") {
   stopBrailleAnimation();
   gameCard.classList.add("hidden");
   birthdayCard.classList.add("hidden");
   brailleScreen.classList.remove("hidden");
 
-  if (brailleQuoteText) {
-    brailleQuoteText.textContent = unlockedQuoteText ? `“${unlockedQuoteText}”` : "";
+  const isFlower = mode === "flower" || !brailleData || !brailleData.portraits || brailleData.portraits.length === 0;
+
+  if (isFlower) {
+    if (brailleFlowerHeading) {
+      brailleFlowerHeading.textContent = `This is ${flowerType} flower`;
+      brailleFlowerHeading.classList.remove("hidden");
+    }
+    if (revealRealFlowerBtn) {
+      revealRealFlowerBtn.classList.remove("hidden");
+      revealRealFlowerBtn.onclick = () => {
+        const rect = revealRealFlowerBtn.getBoundingClientRect();
+        triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        startBrailleScreen(unlockedQuoteText, "image", flowerType);
+      };
+    }
+    if (brailleLoveMsg) brailleLoveMsg.classList.add("hidden");
+    if (brailleQuoteText) brailleQuoteText.classList.add("hidden");
+    if (brailleLogoutBtn) brailleLogoutBtn.classList.add("hidden");
+  } else {
+    if (brailleFlowerHeading) brailleFlowerHeading.classList.add("hidden");
+    if (revealRealFlowerBtn) revealRealFlowerBtn.classList.add("hidden");
+    if (brailleLoveMsg) {
+      brailleLoveMsg.textContent = "I love you Aneeza ♥";
+      brailleLoveMsg.classList.remove("hidden");
+    }
+    if (brailleQuoteText) {
+      brailleQuoteText.textContent = unlockedQuoteText ? `“${unlockedQuoteText}”` : "";
+      brailleQuoteText.classList.remove("hidden");
+    }
+    if (brailleLogoutBtn) brailleLogoutBtn.classList.remove("hidden");
   }
 
-  const isRose = surpriseType === "rose" || !brailleData || !brailleData.portraits || brailleData.portraits.length === 0;
   let cols = 56;
   let rows = 42;
   let cells = [];
+  let emojiCells = [];
+  const eCols = 24;
+  const eRows = 23;
 
-  if (isRose) {
-    cells = buildRoseCells(cols, rows);
+  if (isFlower) {
+    cells = buildFlowerCells(flowerType, cols, rows);
   } else {
     const SHADE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     const portrait = getRandom(brailleData.portraits);
     cols = brailleData.cols || 72;
     rows = brailleData.rows || 46;
 
+    // Left Side: Braille ASCII cells ordered top-to-bottom
     for (let r = 0; r < rows; r++) {
       const bRow = portrait.b[r] || "";
       const sRow = portrait.s[r] || "";
@@ -1232,26 +1362,82 @@ function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
           kind: "portrait",
           shade,
           isHairEdge,
-          scatterX: (Math.random() - 0.5) * 48,
-          scatterY: (Math.random() - 0.5) * 34 - 10
+          scatterX: (Math.random() - 0.5) * 34,
+          scatterY: (Math.random() - 0.5) * 28 - 8
+        });
+      }
+    }
+
+    // Right Side: Same portrait with Love Emojis ordered BOTTOM-TO-TOP
+    const lovePalette = ["❤️", "💖", "💕", "💗"];
+    for (let er = eRows - 1; er >= 0; er--) {
+      for (let ec = 0; ec < eCols; ec++) {
+        const r0 = er * 2;
+        const c0 = ec * 3;
+        let sumShade = 0;
+        let nonEmpty = 0;
+        for (let dr = 0; dr < 2; dr++) {
+          const bRow = portrait.b[r0 + dr] || "";
+          const sRow = portrait.s[r0 + dr] || "";
+          for (let dc = 0; dc < 3; dc++) {
+            const ch = bRow[c0 + dc] || "\u2800";
+            if (ch !== "\u2800") {
+              nonEmpty++;
+              const idx = SHADE_ALPHABET.indexOf(sRow[c0 + dc] || "A");
+              sumShade += Math.round(((idx >= 0 ? idx : 20) / 63) * 255);
+            }
+          }
+        }
+        if (nonEmpty === 0) continue;
+        const avgShade = sumShade / nonEmpty;
+        if (avgShade < 38) continue;
+        const emojiChar = avgShade > 175 ? "💖" : (avgShade > 120 ? "❤️" : lovePalette[(er + ec) % lovePalette.length]);
+        emojiCells.push({
+          r: er,
+          c: ec,
+          ch: emojiChar,
+          shade: avgShade,
+          scatterX: (Math.random() - 0.5) * 38,
+          scatterY: (Math.random() - 0.5) * 30 + 12
         });
       }
     }
   }
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-  const maxW = Math.min(window.innerWidth * 0.94, 420);
-  const maxH = window.innerHeight * 0.68;
-  const cellAspect = isRose ? 1.45 : 1.72;
-  let cellW = maxW / cols;
-  let cellH = cellW * cellAspect;
-  if (cellH * rows > maxH) {
-    cellH = maxH / rows;
-    cellW = cellH / cellAspect;
+  const maxW = Math.min(window.innerWidth * 0.96, 440);
+  const maxH = window.innerHeight * 0.62;
+
+  let cssW, cssH, cellW, cellH, leftW, rightOffsetX, eCellW, eCellH;
+  if (isFlower) {
+    const cellAspect = 1.45;
+    cellW = maxW / cols;
+    cellH = cellW * cellAspect;
+    if (cellH * rows > maxH) {
+      cellH = maxH / rows;
+      cellW = cellH / cellAspect;
+    }
+    cssW = Math.floor(cols * cellW);
+    cssH = Math.floor(rows * cellH);
+  } else {
+    // Side-by-side layout: Left Braille + small gap + Right Love Emoji Portrait
+    const gap = 10;
+    leftW = (maxW - gap) / 2;
+    const cellAspect = 1.72;
+    cellW = leftW / cols;
+    cellH = cellW * cellAspect;
+    if (cellH * rows > maxH) {
+      cellH = maxH / rows;
+      cellW = cellH / cellAspect;
+      leftW = cols * cellW;
+    }
+    cssH = Math.floor(rows * cellH);
+    eCellW = leftW / eCols;
+    eCellH = cssH / eRows;
+    rightOffsetX = Math.floor(leftW + gap);
+    cssW = Math.floor(leftW * 2 + gap);
   }
 
-  const cssW = Math.floor(cols * cellW);
-  const cssH = Math.floor(rows * cellH);
   brailleCanvas.style.width = `${cssW}px`;
   brailleCanvas.style.height = `${cssH}px`;
   brailleCanvas.width = Math.floor(cssW * dpr);
@@ -1260,8 +1446,9 @@ function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
   const ctx = brailleCanvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const fontSize = Math.max(5.5, cellH * (isRose ? 0.92 : 0.98));
-  const fontSpec = `${isRose ? "bold " : ""}${fontSize.toFixed(1)}px "Courier New", Consolas, "Segoe UI Symbol", monospace`;
+  const fontSize = Math.max(4.0, cellH * (isFlower ? 0.92 : 0.98));
+  const fontSpec = `${isFlower ? "bold " : ""}${fontSize.toFixed(1)}px "Courier New", Consolas, "Segoe UI Symbol", monospace`;
+  const emojiFontSpec = !isFlower ? `${Math.max(5.5, Math.min(eCellW, eCellH) * 0.95).toFixed(1)}px sans-serif` : "";
 
   const heartChars = ["♥", "💖", "💕"];
   const hearts = Array.from({ length: 18 }, () => ({
@@ -1277,13 +1464,17 @@ function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
 
   const startTime = performance.now();
   const totalCells = cells.length;
-  const assemblyDuration = 8500; // Slower 8.5s top-to-bottom reveal for suspense
-  const settleDuration = 780;
-  const colorShiftDuration = 3500; // 3.5s slow transition into glowing red for rose
+  const totalEmojiCells = emojiCells.length;
+  const assemblyDuration = isFlower ? 8500 : 7500;
+  const emojiStartAt = 7600;
+  const emojiDuration = 7500;
+  const settleDuration = 750;
+  const colorShiftDuration = 3200;
   const randomBraille = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏", "⣿", "⠿", "⠛", "⠒"];
   const nameLetters = ["A", "n", "e", "e", "z", "a"];
-  const harpScale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66]; // C5 major pentatonic
+  const harpScale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
   let lastChimeStep = -1;
+  let lastEmojiChime = -1;
   let bloomPlayed = false;
 
   startRomanticPadLoop();
@@ -1299,8 +1490,7 @@ function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
     ctx.fillStyle = "#000000";
     ctx.fillRect(0, 0, cssW, cssH);
 
-    // Rose red glow ramps up after assembly
-    const redProgress = isRose
+    const colorProgress = isFlower
       ? Math.min(1, Math.max(0, (elapsed - assemblyDuration * 0.85) / colorShiftDuration))
       : 0;
 
@@ -1309,12 +1499,9 @@ function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
       cssW * 0.5, cssH * 0.44, cssW * 0.06,
       cssW * 0.5, cssH * 0.48, cssW * 0.62
     );
-    if (isRose) {
-      const rGlow = Math.round(255 * (0.85 + 0.15 * redProgress));
-      const gGlow = Math.round(110 * (1 - redProgress) + 20 * redProgress);
-      const bGlow = Math.round(180 * (1 - redProgress) + 55 * redProgress);
-      radGrad.addColorStop(0, `rgba(${rGlow}, ${gGlow}, ${bGlow}, ${(glowPulse * (1 + redProgress * 0.5)).toFixed(3)})`);
-      radGrad.addColorStop(0.6, `rgba(220, 15, 55, ${(glowPulse * 0.38).toFixed(3)})`);
+    if (isFlower) {
+      radGrad.addColorStop(0, `rgba(255, 90, 145, ${(glowPulse * (1 + colorProgress * 0.45)).toFixed(3)})`);
+      radGrad.addColorStop(0.6, `rgba(220, 20, 75, ${(glowPulse * 0.35).toFixed(3)})`);
     } else {
       radGrad.addColorStop(0, `rgba(255, 70, 155, ${glowPulse.toFixed(3)})`);
       radGrad.addColorStop(0.6, `rgba(255, 42, 112, ${(glowPulse * 0.35).toFixed(3)})`);
@@ -1324,23 +1511,26 @@ function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
     ctx.fillRect(0, 0, cssW, cssH);
 
     const swayProgress = Math.min(1, elapsed / assemblyDuration);
-    const swayX = Math.sin(t * 0.85) * 4.0 * swayProgress;
-    const swayY = Math.cos(t * 0.6) * 2.2 * swayProgress;
+    const swayX = Math.sin(t * 0.85) * 3.0 * swayProgress;
+    const swayY = Math.cos(t * 0.6) * 2.0 * swayProgress;
 
     const revealCount = Math.min(totalCells, Math.floor((elapsed / assemblyDuration) * totalCells));
     const pinkPulse = Math.sin(t * 1.8) * 14;
 
-    // Sync soft harp/music-box chimes with top-to-bottom rendering
     if (elapsed < assemblyDuration) {
-      const chimeStep = Math.floor((elapsed / assemblyDuration) * 28);
+      const chimeStep = Math.floor((elapsed / assemblyDuration) * 24);
       if (chimeStep > lastChimeStep) {
         lastChimeStep = chimeStep;
-        const noteFreq = harpScale[chimeStep % harpScale.length];
-        playSoftNote(noteFreq, 1.35, 0.09, "triangle");
+        playSoftNote(harpScale[chimeStep % harpScale.length], 1.35, 0.09, "triangle");
       }
-    } else if (!bloomPlayed) {
+    } else if (!isFlower && elapsed >= emojiStartAt && elapsed < emojiStartAt + emojiDuration) {
+      const eChime = Math.floor(((elapsed - emojiStartAt) / emojiDuration) * 24);
+      if (eChime > lastEmojiChime) {
+        lastEmojiChime = eChime;
+        playSoftNote(harpScale[eChime % harpScale.length] * 1.122, 1.3, 0.085, "sine");
+      }
+    } else if (!bloomPlayed && (isFlower || elapsed >= emojiStartAt + emojiDuration)) {
       bloomPlayed = true;
-      // Romantic bloom swell when full image/rose completes
       [523.25, 659.25, 783.99, 987.77].forEach((f, idx) => {
         setTimeout(() => playSoftNote(f, 2.8, 0.11, "sine"), idx * 95);
       });
@@ -1349,6 +1539,7 @@ function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
     ctx.font = fontSpec;
     ctx.textBaseline = "top";
 
+    // Render Flower or Left Braille Portrait (Top -> Bottom)
     for (let i = 0; i < revealCount; i++) {
       const cell = cells[i];
       const cellStart = (i / totalCells) * assemblyDuration;
@@ -1360,39 +1551,21 @@ function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
       let drawY = cell.r * cellH + swayY + cell.scatterY * (1 - ease);
 
       if (cell.isHairEdge && p >= 1) {
-        drawX += Math.sin(t * 2.0 + cell.r * 0.28 + cell.c * 0.1) * 1.3;
+        drawX += Math.sin(t * 2.0 + cell.r * 0.28 + cell.c * 0.1) * 1.1;
       }
 
       const glyph = p < 0.72
-        ? (isRose
+        ? (isFlower
             ? nameLetters[Math.floor((elapsed * 0.02 + i) % nameLetters.length)]
             : randomBraille[Math.floor((elapsed * 0.03 + i) % randomBraille.length)])
         : cell.ch;
 
       const g = cell.shade;
-      if (isRose) {
-        // Start silver/soft-white, slowly turn into glowing crimson red (and green stem/leaves)
-        if (cell.kind === "petal") {
-          const targetR = Math.min(255, Math.round(g * 1.08 + Math.sin(t * 2.2) * 14));
-          const targetG = Math.round(g * 0.10);
-          const targetB = Math.round(g * 0.22);
-          const rCol = Math.round(g * (1 - redProgress) + targetR * redProgress);
-          const gCol = Math.round(g * (1 - redProgress) + targetG * redProgress);
-          const bCol = Math.round(g * (1 - redProgress) + targetB * redProgress);
-          ctx.fillStyle = p < 1
-            ? `rgba(255, 220, 230, ${(0.45 + 0.55 * p).toFixed(2)})`
-            : `rgb(${rCol},${gCol},${bCol})`;
-        } else {
-          const targetR = Math.round(g * 0.18);
-          const targetG = Math.min(255, Math.round(g * 0.92));
-          const targetB = Math.round(g * 0.30);
-          const rCol = Math.round(g * (1 - redProgress) + targetR * redProgress);
-          const gCol = Math.round(g * (1 - redProgress) + targetG * redProgress);
-          const bCol = Math.round(g * (1 - redProgress) + targetB * redProgress);
-          ctx.fillStyle = p < 1
-            ? `rgba(210, 255, 220, ${(0.45 + 0.55 * p).toFixed(2)})`
-            : `rgb(${rCol},${gCol},${bCol})`;
-        }
+      if (isFlower) {
+        const [rCol, gCol, bCol] = getFlowerColors(flowerType, cell.kind, g, colorProgress, t);
+        ctx.fillStyle = p < 1
+          ? `rgba(255, 220, 230, ${(0.45 + 0.55 * p).toFixed(2)})`
+          : `rgb(${rCol},${gCol},${bCol})`;
       } else {
         const rCol = Math.min(255, Math.max(40, Math.round(g + pinkPulse * 0.4)));
         const gCol = Math.min(255, Math.max(35, Math.round(g * 0.88)));
@@ -1403,6 +1576,27 @@ function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
       }
 
       ctx.fillText(glyph, drawX, drawY);
+    }
+
+    // Render Right Side: Same Sketch with Love Emojis (Bottom -> Top)
+    if (!isFlower && elapsed >= emojiStartAt && totalEmojiCells > 0) {
+      const emojiElapsed = elapsed - emojiStartAt;
+      const emojiReveal = Math.min(totalEmojiCells, Math.floor((emojiElapsed / emojiDuration) * totalEmojiCells));
+      ctx.font = emojiFontSpec;
+      for (let j = 0; j < emojiReveal; j++) {
+        const ec = emojiCells[j];
+        const ecStart = (j / totalEmojiCells) * emojiDuration;
+        const ecAge = emojiElapsed - ecStart;
+        const ep = Math.min(1, Math.max(0, ecAge / settleDuration));
+        const eEase = 1 - Math.pow(1 - ep, 3);
+
+        const ex = rightOffsetX + ec.c * eCellW - swayX + ec.scatterX * (1 - eEase);
+        const ey = ec.r * eCellH + swayY + ec.scatterY * (1 - eEase);
+
+        ctx.globalAlpha = (0.28 + 0.72 * (ec.shade / 255)) * (0.4 + 0.6 * ep);
+        ctx.fillText(ec.ch, ex, ey);
+      }
+      ctx.globalAlpha = 1.0;
     }
 
     for (let h = 0; h < hearts.length; h++) {
@@ -1425,6 +1619,13 @@ function startBrailleScreen(unlockedQuoteText = "", surpriseType = "image") {
   brailleAnimFrameId = requestAnimationFrame(renderFrame);
 }
 
+function openPostSketchQuoteForSaad() {
+  stopBrailleAnimation();
+  brailleScreen.classList.add("hidden");
+  gameCard.classList.remove("hidden");
+  startStage2();
+}
+
 function exitSanctuary() {
   stopBrailleAnimation();
   brailleScreen.classList.add("hidden");
@@ -1435,7 +1636,7 @@ function exitSanctuary() {
 }
 
 if (brailleLogoutBtn) {
-  brailleLogoutBtn.addEventListener("click", exitSanctuary);
+  brailleLogoutBtn.addEventListener("click", openPostSketchQuoteForSaad);
 }
 
 logoutBtn.addEventListener("click", exitSanctuary);
