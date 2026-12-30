@@ -1303,10 +1303,10 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
   if (isFlower) {
     if (brailleFlowerHeading) {
       brailleFlowerHeading.textContent = `This is ${flowerType} flower`;
-      brailleFlowerHeading.classList.remove("hidden");
+      brailleFlowerHeading.classList.add("hidden");
     }
     if (revealRealFlowerBtn) {
-      revealRealFlowerBtn.classList.remove("hidden");
+      revealRealFlowerBtn.classList.add("hidden");
       revealRealFlowerBtn.onclick = () => {
         const rect = revealRealFlowerBtn.getBoundingClientRect();
         triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -1321,13 +1321,13 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
     if (revealRealFlowerBtn) revealRealFlowerBtn.classList.add("hidden");
     if (brailleLoveMsg) {
       brailleLoveMsg.textContent = "I love you Aneeza ♥";
-      brailleLoveMsg.classList.remove("hidden");
+      brailleLoveMsg.classList.add("hidden");
     }
     if (brailleQuoteText) {
       brailleQuoteText.textContent = unlockedQuoteText ? `“${unlockedQuoteText}”` : "";
-      brailleQuoteText.classList.remove("hidden");
+      brailleQuoteText.classList.add("hidden");
     }
-    if (brailleLogoutBtn) brailleLogoutBtn.classList.remove("hidden");
+    if (brailleLogoutBtn) brailleLogoutBtn.classList.add("hidden");
   }
 
   let cols = 56;
@@ -1464,6 +1464,17 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
       [523.25, 659.25, 783.99, 987.77].forEach((f, idx) => {
         setTimeout(() => playSoftNote(f, 2.8, 0.11, "sine"), idx * 95);
       });
+      // Reveal heading & button only after drawing completes
+      setTimeout(() => {
+        if (isFlower) {
+          if (brailleFlowerHeading) brailleFlowerHeading.classList.remove("hidden");
+          if (revealRealFlowerBtn) revealRealFlowerBtn.classList.remove("hidden");
+        } else {
+          if (brailleLoveMsg) brailleLoveMsg.classList.remove("hidden");
+          if (brailleQuoteText) brailleQuoteText.classList.remove("hidden");
+          if (brailleLogoutBtn) brailleLogoutBtn.classList.remove("hidden");
+        }
+      }, 650);
     }
 
     ctx.font = fontSpec;
