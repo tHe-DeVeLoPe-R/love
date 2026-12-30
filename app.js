@@ -1333,9 +1333,6 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
   let cols = 56;
   let rows = 42;
   let cells = [];
-  let emojiCells = [];
-  const eCols = 24;
-  const eRows = 23;
 
   if (isFlower) {
     cells = buildFlowerCells(flowerType, cols, rows);
@@ -1345,7 +1342,6 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
     cols = brailleData.cols || 72;
     rows = brailleData.rows || 46;
 
-    // Left Side: Braille ASCII cells ordered top-to-bottom
     for (let r = 0; r < rows; r++) {
       const bRow = portrait.b[r] || "";
       const sRow = portrait.s[r] || "";
@@ -1362,81 +1358,26 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
           kind: "portrait",
           shade,
           isHairEdge,
-          scatterX: (Math.random() - 0.5) * 34,
-          scatterY: (Math.random() - 0.5) * 28 - 8
-        });
-      }
-    }
-
-    // Right Side: Same portrait with Love Emojis ordered BOTTOM-TO-TOP
-    const lovePalette = ["❤️", "💖", "💕", "💗"];
-    for (let er = eRows - 1; er >= 0; er--) {
-      for (let ec = 0; ec < eCols; ec++) {
-        const r0 = er * 2;
-        const c0 = ec * 3;
-        let sumShade = 0;
-        let nonEmpty = 0;
-        for (let dr = 0; dr < 2; dr++) {
-          const bRow = portrait.b[r0 + dr] || "";
-          const sRow = portrait.s[r0 + dr] || "";
-          for (let dc = 0; dc < 3; dc++) {
-            const ch = bRow[c0 + dc] || "\u2800";
-            if (ch !== "\u2800") {
-              nonEmpty++;
-              const idx = SHADE_ALPHABET.indexOf(sRow[c0 + dc] || "A");
-              sumShade += Math.round(((idx >= 0 ? idx : 20) / 63) * 255);
-            }
-          }
-        }
-        if (nonEmpty === 0) continue;
-        const avgShade = sumShade / nonEmpty;
-        if (avgShade < 38) continue;
-        const emojiChar = avgShade > 175 ? "💖" : (avgShade > 120 ? "❤️" : lovePalette[(er + ec) % lovePalette.length]);
-        emojiCells.push({
-          r: er,
-          c: ec,
-          ch: emojiChar,
-          shade: avgShade,
-          scatterX: (Math.random() - 0.5) * 38,
-          scatterY: (Math.random() - 0.5) * 30 + 12
+          scatterX: (Math.random() - 0.5) * 48,
+          scatterY: (Math.random() - 0.5) * 34 - 10
         });
       }
     }
   }
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-  const maxW = Math.min(window.innerWidth * 0.96, 440);
-  const maxH = window.innerHeight * 0.62;
-
-  let cssW, cssH, cellW, cellH, leftW, rightOffsetX, eCellW, eCellH;
-  if (isFlower) {
-    const cellAspect = 1.45;
-    cellW = maxW / cols;
-    cellH = cellW * cellAspect;
-    if (cellH * rows > maxH) {
-      cellH = maxH / rows;
-      cellW = cellH / cellAspect;
-    }
-    cssW = Math.floor(cols * cellW);
-    cssH = Math.floor(rows * cellH);
-  } else {
-    // Side-by-side layout: Left Braille + small gap + Right Love Emoji Portrait
-    const gap = 10;
-    leftW = (maxW - gap) / 2;
-    const cellAspect = 1.72;
-    cellW = leftW / cols;
-    cellH = cellW * cellAspect;
-    if (cellH * rows > maxH) {
-      cellH = maxH / rows;
-      cellW = cellH / cellAspect;
-      leftW = cols * cellW;
-    }
-    cssH = Math.floor(rows * cellH);
-    eCellW = leftW / eCols;
-    eCellH = cssH / eRows;
-    rightOffsetX = Math.floor(leftW + gap);
-    cssW = Math.floor(leftW * 2 + gap);
+  const maxW = Math.min(window.innerWidth * 0.94, 420);
+  const maxH = window.innerHeight * 0.64;
+  const cellAspect = isFlower ? 1.45 : 1.72;
+  let cellW = maxW / cols;
+  let cellH = cellW * cellAspect;
+  if (cellH * rows > maxH) {
+    cellH = maxH / rows;
+    cellW = cellH / cellAspect;
   }
+
+  const cssW = Math.floor(cols * cellW);
+  const cssH = Math.floor(rows * cellH);
 
   brailleCanvas.style.width = `${cssW}px`;
   brailleCanvas.style.height = `${cssH}px`;
@@ -1446,9 +1387,8 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
   const ctx = brailleCanvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const fontSize = Math.max(4.0, cellH * (isFlower ? 0.92 : 0.98));
+  const fontSize = Math.max(5.5, cellH * (isFlower ? 0.92 : 0.98));
   const fontSpec = `${isFlower ? "bold " : ""}${fontSize.toFixed(1)}px "Courier New", Consolas, "Segoe UI Symbol", monospace`;
-  const emojiFontSpec = !isFlower ? `${Math.max(5.5, Math.min(eCellW, eCellH) * 0.95).toFixed(1)}px sans-serif` : "";
 
   const heartChars = ["♥", "💖", "💕"];
   const hearts = Array.from({ length: 18 }, () => ({
@@ -1464,17 +1404,13 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
 
   const startTime = performance.now();
   const totalCells = cells.length;
-  const totalEmojiCells = emojiCells.length;
-  const assemblyDuration = isFlower ? 8500 : 7500;
-  const emojiStartAt = 7600;
-  const emojiDuration = 7500;
-  const settleDuration = 750;
+  const assemblyDuration = 8500;
+  const settleDuration = 780;
   const colorShiftDuration = 3200;
   const randomBraille = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏", "⣿", "⠿", "⠛", "⠒"];
   const nameLetters = ["A", "n", "e", "e", "z", "a"];
   const harpScale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
   let lastChimeStep = -1;
-  let lastEmojiChime = -1;
   let bloomPlayed = false;
 
   startRomanticPadLoop();
@@ -1518,18 +1454,12 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
     const pinkPulse = Math.sin(t * 1.8) * 14;
 
     if (elapsed < assemblyDuration) {
-      const chimeStep = Math.floor((elapsed / assemblyDuration) * 24);
+      const chimeStep = Math.floor((elapsed / assemblyDuration) * 28);
       if (chimeStep > lastChimeStep) {
         lastChimeStep = chimeStep;
         playSoftNote(harpScale[chimeStep % harpScale.length], 1.35, 0.09, "triangle");
       }
-    } else if (!isFlower && elapsed >= emojiStartAt && elapsed < emojiStartAt + emojiDuration) {
-      const eChime = Math.floor(((elapsed - emojiStartAt) / emojiDuration) * 24);
-      if (eChime > lastEmojiChime) {
-        lastEmojiChime = eChime;
-        playSoftNote(harpScale[eChime % harpScale.length] * 1.122, 1.3, 0.085, "sine");
-      }
-    } else if (!bloomPlayed && (isFlower || elapsed >= emojiStartAt + emojiDuration)) {
+    } else if (!bloomPlayed) {
       bloomPlayed = true;
       [523.25, 659.25, 783.99, 987.77].forEach((f, idx) => {
         setTimeout(() => playSoftNote(f, 2.8, 0.11, "sine"), idx * 95);
@@ -1576,27 +1506,6 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
       }
 
       ctx.fillText(glyph, drawX, drawY);
-    }
-
-    // Render Right Side: Same Sketch with Love Emojis (Bottom -> Top)
-    if (!isFlower && elapsed >= emojiStartAt && totalEmojiCells > 0) {
-      const emojiElapsed = elapsed - emojiStartAt;
-      const emojiReveal = Math.min(totalEmojiCells, Math.floor((emojiElapsed / emojiDuration) * totalEmojiCells));
-      ctx.font = emojiFontSpec;
-      for (let j = 0; j < emojiReveal; j++) {
-        const ec = emojiCells[j];
-        const ecStart = (j / totalEmojiCells) * emojiDuration;
-        const ecAge = emojiElapsed - ecStart;
-        const ep = Math.min(1, Math.max(0, ecAge / settleDuration));
-        const eEase = 1 - Math.pow(1 - ep, 3);
-
-        const ex = rightOffsetX + ec.c * eCellW - swayX + ec.scatterX * (1 - eEase);
-        const ey = ec.r * eCellH + swayY + ec.scatterY * (1 - eEase);
-
-        ctx.globalAlpha = (0.28 + 0.72 * (ec.shade / 255)) * (0.4 + 0.6 * ep);
-        ctx.fillText(ec.ch, ex, ey);
-      }
-      ctx.globalAlpha = 1.0;
     }
 
     for (let h = 0; h < hearts.length; h++) {
