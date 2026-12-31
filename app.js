@@ -77,6 +77,7 @@ let isBirthdayToday = false;
 let currentEmojiSet = ["💖", "❤️", "🥰", "✨", "🌹", "🌸", "💌"];
 let brailleAnimFrameId = null;
 let lastSketchPortraitIndex = -1;
+let todaysPersonalCategory = "care";
 
 // DOM Elements
 const emojiContainer = document.getElementById("emoji-container");
@@ -159,8 +160,10 @@ const pqRankResetBtn = document.getElementById("pq-rank-reset-btn");
 const pqRankSubmitBtn = document.getElementById("pq-rank-submit-btn");
 const hotnessValueText = document.getElementById("hotness-value-text");
 const hotnessBarFill = document.getElementById("hotness-bar-fill");
+const hotnessMilestoneText = document.getElementById("hotness-milestone-text");
 const pqHotnessValueText = document.getElementById("pq-hotness-value-text");
 const pqHotnessBarFill = document.getElementById("pq-hotness-bar-fill");
+const pqHotnessMilestoneText = document.getElementById("pq-hotness-milestone-text");
 const s2Prompt = document.getElementById("s2-prompt");
 const s2Instruction = document.getElementById("s2-instruction");
 const s2Input = document.getElementById("s2-input");
@@ -583,15 +586,27 @@ function getHotnessLevel() {
 
 function renderHotnessUI() {
   const level = getHotnessLevel();
+  let milestoneMsg = "";
+  if (level < 35) {
+    milestoneMsg = `🔓 Next level will open at 35 points (then next at 70)`;
+  } else if (level < 70) {
+    milestoneMsg = `✨ Level 1 Unlocked! Next level will open at 70 points`;
+  } else {
+    milestoneMsg = `🔥 All Hotness Levels Unlocked! (70+ achieved)`;
+  }
   if (hotnessValueText) hotnessValueText.textContent = `${level} / 100`;
   if (hotnessBarFill) hotnessBarFill.style.width = `${level}%`;
+  if (hotnessMilestoneText) hotnessMilestoneText.textContent = milestoneMsg;
   if (pqHotnessValueText) pqHotnessValueText.textContent = `${level} / 100`;
   if (pqHotnessBarFill) pqHotnessBarFill.style.width = `${level}%`;
+  if (pqHotnessMilestoneText) pqHotnessMilestoneText.textContent = milestoneMsg;
 }
 
-function increaseHotnessLevel() {
+function increaseHotnessLevel(category = "care") {
   const current = getHotnessLevel();
-  const boost = Math.floor(Math.random() * 3) + 1; // +1, +2, or +3 randomly
+  const boost = category === "intimacy"
+    ? Math.floor(Math.random() * 3) + 3  // +3, +4, or +5 for sex life / intimacy questions
+    : Math.floor(Math.random() * 3) + 1; // +1, +2, or +3 for gifts / care / other questions
   const next = Math.min(100, current + boost);
   localStorage.setItem(STORAGE_HOTNESS_LEVEL, String(next));
   renderHotnessUI();
@@ -1246,7 +1261,7 @@ submitS2Btn.addEventListener("click", () => {
   const rect = submitS2Btn.getBoundingClientRect();
   triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
-  increaseHotnessLevel();
+  increaseHotnessLevel(todaysPersonalCategory);
   stage2Panel.classList.add("hidden");
   gameCard.classList.add("hidden");
   startBrailleScreen("", "drone_multicolor", "Rose");
@@ -2124,11 +2139,12 @@ function renderPersonalQuestion(pq) {
 
     pqRankSubmitBtn.onclick = () => {
       const formatted = rankedOrder.map((x, idx) => `#${idx + 1} ${x}`).join(" > ");
+      todaysPersonalCategory = pq.category || "intimacy";
       logHerReply(
         "Personal Secret Question (Ranking)",
         pq.question,
         formatted,
-        { question_id: pq.id, ranked_order: rankedOrder }
+        { question_id: pq.id, category: todaysPersonalCategory, ranked_order: rankedOrder }
       );
       const rect = pqRankSubmitBtn.getBoundingClientRect();
       triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -2144,11 +2160,12 @@ function renderPersonalQuestion(pq) {
       btn.type = "button";
       btn.innerHTML = `<span>${opt}</span> <span>🔥</span>`;
       btn.onclick = () => {
+        todaysPersonalCategory = pq.category || "care";
         logHerReply(
           "Personal Secret Question",
           pq.question,
           opt,
-          { question_id: pq.id }
+          { question_id: pq.id, category: todaysPersonalCategory }
         );
         const rect = btn.getBoundingClientRect();
         triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
