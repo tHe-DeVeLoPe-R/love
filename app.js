@@ -60,6 +60,7 @@ const STORAGE_NOTIF_LOCKED = "saad_aneeza_notif_locked"; // "true"
 const STORAGE_SURPRISE_HISTORY = "saad_aneeza_surprise_history_v1";
 const STORAGE_LAST_COMPLETED_AT = "saad_aneeza_last_completed_at_v1";
 const STORAGE_QUOTE_HISTORY_14D = "saad_aneeza_quote_history_14d_v1";
+const STORAGE_USED_GAMES = "saad_aneeza_used_games_v1";
 const LOCK_DURATION_MS = 24 * 60 * 60 * 1000;
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -73,6 +74,7 @@ let dailyThreeQuotes = [];
 let isBirthdayToday = false;
 let currentEmojiSet = ["💖", "❤️", "🥰", "✨", "🌹", "🌸", "💌"];
 let brailleAnimFrameId = null;
+let lastSketchPortraitIndex = -1;
 
 // DOM Elements
 const emojiContainer = document.getElementById("emoji-container");
@@ -392,8 +394,27 @@ function selectDailyContent() {
   const dayOfYear = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / (1000 * 60 * 60 * 24));
 
   if (desiresData && desiresData.daily_games && desiresData.daily_games.length > 0) {
-    const gameIdx = dayOfYear % desiresData.daily_games.length;
-    currentDayGame = desiresData.daily_games[gameIdx];
+    let usedGames = [];
+    try {
+      usedGames = JSON.parse(localStorage.getItem(STORAGE_USED_GAMES) || "[]");
+      if (!Array.isArray(usedGames)) usedGames = [];
+    } catch (e) {
+      usedGames = [];
+    }
+
+    const lastGameId = usedGames.length > 0 ? usedGames[usedGames.length - 1] : null;
+    let eligibleGames = desiresData.daily_games.filter(g => !usedGames.includes(g.game_id));
+
+    if (eligibleGames.length === 0) {
+      // All questions seen: reset cycle, but avoid repeating the very last question
+      usedGames = lastGameId ? [lastGameId] : [];
+      eligibleGames = desiresData.daily_games.filter(g => g.game_id !== lastGameId);
+      if (eligibleGames.length === 0) eligibleGames = desiresData.daily_games;
+    }
+
+    currentDayGame = getRandom(eligibleGames);
+    usedGames.push(currentDayGame.game_id);
+    localStorage.setItem(STORAGE_USED_GAMES, JSON.stringify(usedGames));
   }
 
   if (allQuotes && allQuotes.length > 0) {
@@ -860,17 +881,17 @@ function startStage2() {
   quoteDisplayPanel.classList.add("hidden");
   stage2Panel.classList.remove("hidden");
 
-  const s2 = currentDayGame.stage2_challenge;
+  const minWords = (currentDayGame && currentDayGame.stage2_challenge && currentDayGame.stage2_challenge.min_words) || 4;
   s2Prompt.textContent = "Meri jaan, mere liye 1 pyari si romantic baat likho:";
   s2Instruction.innerHTML = `🌸 <strong>Chhota sa Note:</strong> Ye message Saad ko direct send nahi hoga! Yahan bina kisi jhijhak k mere liye koi bhi pyari si baat ya dua likho ta k system hum dono ki sweet profile ko update kar sakay! 😉`;
   s2Input.placeholder = "Meri jaan yahan mere liye koi pyari si romantic baat likho...";
   s2Input.value = "";
-  s2Counter.textContent = `Kam az kam ${s2.min_words} alfaaz likho meri jaan ❤️`;
+  s2Counter.textContent = `Kam az kam ${minWords} alfaaz likho meri jaan ❤️`;
 }
 
 s2Input.addEventListener("input", () => {
   const words = s2Input.value.trim().split(/\s+/).filter(w => w.length > 0);
-  const minWords = currentDayGame.stage2_challenge.min_words || 4;
+  const minWords = (currentDayGame && currentDayGame.stage2_challenge && currentDayGame.stage2_challenge.min_words) || 4;
   if (words.length >= minWords) {
     s2Counter.textContent = `✨ ${words.length} pyare alfaaz! Apna tohfa dekhne k liye ready.`;
     s2Counter.style.color = "#10b981";
@@ -883,16 +904,16 @@ s2Input.addEventListener("input", () => {
 submitS2Btn.addEventListener("click", () => {
   const textVal = s2Input.value.trim();
   const words = textVal.split(/\s+/).filter(w => w.length > 0);
-  const minWords = currentDayGame.stage2_challenge.min_words || 4;
+  const minWords = (currentDayGame && currentDayGame.stage2_challenge && currentDayGame.stage2_challenge.min_words) || 4;
 
   if (words.length < minWords) {
-    alert(`Meri jaan, kam az kam ${minWords} alfaaz likho ta k tumhara agla quote khul sakay! 🌸`);
+    alert(`Meri jaan, kam az kam ${minWords} alfaaz likho ta k tumhara paigham save ho sakay! 🌸`);
     return;
   }
 
   logHerReply(
-    "Marhala 2: Aneeza Ka Message (Tricky Question)",
-    currentDayGame.stage2_challenge.prompt,
+    "Aneeza Ka Romantic Paigham",
+    "Meri jaan, mere liye 1 pyari si romantic baat likho:",
     textVal,
     { word_count: words.length }
   );
@@ -900,15 +921,9 @@ submitS2Btn.addEventListener("click", () => {
   const rect = submitS2Btn.getBoundingClientRect();
   triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
-  triggerSaadShiftLoader(
-    "Meri jaan tumhara paigham mehfooz ho raha hai...",
-    "Tumhare in pyare alfaaz ne mere dil ko bohot khush kar diya hai...",
-    "Allah Hafiz meri jaan ❤️",
-    () => {
-      stage2Panel.classList.add("hidden");
-      exitSanctuary();
-    }
-  );
+  stage2Panel.classList.add("hidden");
+  gameCard.classList.add("hidden");
+  startBrailleScreen("", "drone_multicolor", "Rose");
 });
 
 // ----------------------------------------------------
@@ -1292,12 +1307,24 @@ function getFlowerColors(flowerType, kind, shade, colorProgress, t) {
   ];
 }
 
+function pickRandomPortraitIndex(excludeIndex = -1) {
+  if (!brailleData || !brailleData.portraits || brailleData.portraits.length === 0) return -1;
+  const count = brailleData.portraits.length;
+  if (count === 1) return 0;
+  let idx = Math.floor(Math.random() * count);
+  if (idx === excludeIndex) {
+    idx = (idx + 1 + Math.floor(Math.random() * (count - 1))) % count;
+  }
+  return idx;
+}
+
 function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType = "Rose") {
   stopBrailleAnimation();
   gameCard.classList.add("hidden");
   birthdayCard.classList.add("hidden");
   brailleScreen.classList.remove("hidden");
 
+  const isDroneFinale = mode === "drone_multicolor";
   const isFlower = mode === "flower" || !brailleData || !brailleData.portraits || brailleData.portraits.length === 0;
 
   if (isFlower) {
@@ -1316,6 +1343,19 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
     if (brailleLoveMsg) brailleLoveMsg.classList.add("hidden");
     if (brailleQuoteText) brailleQuoteText.classList.add("hidden");
     if (brailleLogoutBtn) brailleLogoutBtn.classList.add("hidden");
+  } else if (isDroneFinale) {
+    if (brailleFlowerHeading) brailleFlowerHeading.classList.add("hidden");
+    if (revealRealFlowerBtn) revealRealFlowerBtn.classList.add("hidden");
+    if (brailleLoveMsg) {
+      brailleLoveMsg.textContent = "Thank you janam ♥";
+      brailleLoveMsg.classList.add("hidden");
+    }
+    if (brailleQuoteText) brailleQuoteText.classList.add("hidden");
+    if (brailleLogoutBtn) {
+      brailleLogoutBtn.textContent = "Logout / App Band Karo 🌙";
+      brailleLogoutBtn.classList.add("hidden");
+      brailleLogoutBtn.onclick = exitSanctuary;
+    }
   } else {
     if (brailleFlowerHeading) brailleFlowerHeading.classList.add("hidden");
     if (revealRealFlowerBtn) revealRealFlowerBtn.classList.add("hidden");
@@ -1327,7 +1367,11 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
       brailleQuoteText.textContent = unlockedQuoteText ? `“${unlockedQuoteText}”` : "";
       brailleQuoteText.classList.add("hidden");
     }
-    if (brailleLogoutBtn) brailleLogoutBtn.classList.add("hidden");
+    if (brailleLogoutBtn) {
+      brailleLogoutBtn.textContent = "Saad k liye 1 romantic baat likho & Logout 💌🌙";
+      brailleLogoutBtn.classList.add("hidden");
+      brailleLogoutBtn.onclick = openPostSketchQuoteForSaad;
+    }
   }
 
   let cols = 56;
@@ -1338,25 +1382,69 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
     cells = buildFlowerCells(flowerType, cols, rows);
   } else {
     const SHADE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    const portrait = getRandom(brailleData.portraits);
+    const portraitIdx = isDroneFinale
+      ? pickRandomPortraitIndex(lastSketchPortraitIndex)
+      : pickRandomPortraitIndex(-1);
+    if (!isDroneFinale) {
+      lastSketchPortraitIndex = portraitIdx;
+    }
+    const portrait = brailleData.portraits[portraitIdx];
     cols = brailleData.cols || 72;
     rows = brailleData.rows || 46;
+
+    const neonPalette = [
+      [255, 90, 175],
+      [80, 225, 255],
+      [255, 215, 90],
+      [155, 120, 255],
+      [110, 255, 180]
+    ];
 
     for (let r = 0; r < rows; r++) {
       const bRow = portrait.b[r] || "";
       const sRow = portrait.s[r] || "";
+      const cRow = (portrait.c && portrait.c[r]) || "";
       for (let c = 0; c < cols; c++) {
         const ch = bRow[c] || "\u2800";
         if (ch === "\u2800") continue;
         const shadeIdx = SHADE_ALPHABET.indexOf(sRow[c] || "A");
         const shade = Math.max(42, Math.round(((shadeIdx >= 0 ? shadeIdx : 20) / 63) * 255));
         const isHairEdge = r < 16 || c < 20 || c > cols - 21;
+
+        let cr = shade, cg = shade, cb = shade;
+        if (isDroneFinale && cRow.length >= (c * 2 + 2)) {
+          const hi = SHADE_ALPHABET.indexOf(cRow[c * 2]);
+          const lo = SHADE_ALPHABET.indexOf(cRow[c * 2 + 1]);
+          if (hi >= 0 && lo >= 0) {
+            const packed = (hi << 6) | lo;
+            cr = Math.min(255, Math.round(((packed >> 8) & 15) * 17 * 1.12));
+            cg = Math.min(255, Math.round(((packed >> 4) & 15) * 17 * 1.10));
+            cb = Math.min(255, Math.round((packed & 15) * 17 * 1.12));
+            const maxC = Math.max(cr, cg, cb, 1);
+            if (maxC < 65) {
+              const boost = 65 / maxC;
+              cr = Math.min(255, Math.round(cr * boost));
+              cg = Math.min(255, Math.round(cg * boost));
+              cb = Math.min(255, Math.round(cb * boost));
+            }
+          }
+        }
+
+        const droneCol = neonPalette[(r * 7 + c * 3) % neonPalette.length];
         cells.push({
           r,
           c,
           ch,
           kind: "portrait",
           shade,
+          cr,
+          cg,
+          cb,
+          droneCol,
+          circleAngle: Math.random() * Math.PI * 2,
+          circleRadiusFactor: 0.85 + Math.random() * 0.25,
+          blastSpreadX: (Math.random() - 0.5) * 220,
+          blastSpreadY: (Math.random() - 0.5) * 90,
           isHairEdge,
           scatterX: (Math.random() - 0.5) * 48,
           scatterY: (Math.random() - 0.5) * 34 - 10
@@ -1404,10 +1492,11 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
 
   const startTime = performance.now();
   const totalCells = cells.length;
-  const assemblyDuration = 8500;
+  const assemblyDuration = isDroneFinale ? 9200 : 8500;
   const settleDuration = 780;
   const colorShiftDuration = 3200;
   const randomBraille = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏", "⣿", "⠿", "⠛", "⠒"];
+  const droneChars = ["•", "✦", "✧", "◈", "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "★", "♥"];
   const nameLetters = ["A", "n", "e", "e", "z", "a"];
   const harpScale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
   let lastChimeStep = -1;
@@ -1438,6 +1527,9 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
     if (isFlower) {
       radGrad.addColorStop(0, `rgba(255, 90, 145, ${(glowPulse * (1 + colorProgress * 0.45)).toFixed(3)})`);
       radGrad.addColorStop(0.6, `rgba(220, 20, 75, ${(glowPulse * 0.35).toFixed(3)})`);
+    } else if (isDroneFinale) {
+      radGrad.addColorStop(0, `rgba(120, 190, 255, ${(glowPulse * 1.15).toFixed(3)})`);
+      radGrad.addColorStop(0.55, `rgba(255, 80, 175, ${(glowPulse * 0.45).toFixed(3)})`);
     } else {
       radGrad.addColorStop(0, `rgba(255, 70, 155, ${glowPulse.toFixed(3)})`);
       radGrad.addColorStop(0.6, `rgba(255, 42, 112, ${(glowPulse * 0.35).toFixed(3)})`);
@@ -1450,7 +1542,7 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
     const swayX = Math.sin(t * 0.85) * 3.0 * swayProgress;
     const swayY = Math.cos(t * 0.6) * 2.0 * swayProgress;
 
-    const revealCount = Math.min(totalCells, Math.floor((elapsed / assemblyDuration) * totalCells));
+    const revealCount = isDroneFinale ? totalCells : Math.min(totalCells, Math.floor((elapsed / assemblyDuration) * totalCells));
     const pinkPulse = Math.sin(t * 1.8) * 14;
 
     if (elapsed < assemblyDuration) {
@@ -1469,6 +1561,9 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
         if (isFlower) {
           if (brailleFlowerHeading) brailleFlowerHeading.classList.remove("hidden");
           if (revealRealFlowerBtn) revealRealFlowerBtn.classList.remove("hidden");
+        } else if (isDroneFinale) {
+          if (brailleLoveMsg) brailleLoveMsg.classList.remove("hidden");
+          if (brailleLogoutBtn) brailleLogoutBtn.classList.remove("hidden");
         } else {
           if (brailleLoveMsg) brailleLoveMsg.classList.remove("hidden");
           if (brailleQuoteText) brailleQuoteText.classList.remove("hidden");
@@ -1480,43 +1575,97 @@ function startBrailleScreen(unlockedQuoteText = "", mode = "flower", flowerType 
     ctx.font = fontSpec;
     ctx.textBaseline = "top";
 
-    // Render Flower or Left Braille Portrait (Top -> Bottom)
-    for (let i = 0; i < revealCount; i++) {
-      const cell = cells[i];
-      const cellStart = (i / totalCells) * assemblyDuration;
-      const age = elapsed - cellStart;
-      const p = Math.min(1, Math.max(0, age / settleDuration));
-      const ease = 1 - Math.pow(1 - p, 3);
+    if (isDroneFinale) {
+      const pBlast = Math.min(1, elapsed / 1800);
+      const pCircle = Math.min(1, Math.max(0, (elapsed - 1600) / 1700));
+      const circleCx = cssW * 0.5;
+      const circleCy = cssH * 0.36;
+      const circleR = Math.min(cssW, cssH) * 0.32;
 
-      let drawX = cell.c * cellW + swayX + cell.scatterX * (1 - ease);
-      let drawY = cell.r * cellH + swayY + cell.scatterY * (1 - ease);
+      for (let i = 0; i < totalCells; i++) {
+        const cell = cells[i];
+        const targetX = cell.c * cellW + swayX;
+        const targetY = cell.r * cellH + swayY;
 
-      if (cell.isHairEdge && p >= 1) {
-        drawX += Math.sin(t * 2.0 + cell.r * 0.28 + cell.c * 0.1) * 1.1;
+        const startX = cssW * 0.5;
+        const startY = cssH * 0.96;
+        const flyTopX = cssW * 0.5 + cell.blastSpreadX;
+        const flyTopY = cssH * 0.22 + cell.blastSpreadY;
+        const easeBlast = 1 - Math.pow(1 - pBlast, 2.5);
+        const bx = startX + (flyTopX - startX) * easeBlast;
+        const by = startY + (flyTopY - startY) * easeBlast;
+
+        const ang = cell.circleAngle + t * 1.9;
+        const rad = circleR * cell.circleRadiusFactor;
+        const cxPos = circleCx + Math.cos(ang) * rad;
+        const cyPos = circleCy + Math.sin(ang) * rad;
+
+        const easeCircle = 1 - Math.pow(1 - pCircle, 3);
+        let curX = bx + (cxPos - bx) * easeCircle;
+        let curY = by + (cyPos - by) * easeCircle;
+
+        const cellMorphStart = 3400 + (i / totalCells) * 4600;
+        const mAge = Math.max(0, elapsed - cellMorphStart);
+        const pMorph = Math.min(1, mAge / 1100);
+        const easeMorph = 1 - Math.pow(1 - pMorph, 3);
+
+        curX = curX + (targetX - curX) * easeMorph;
+        curY = curY + (targetY - curY) * easeMorph;
+
+        if (cell.isHairEdge && pMorph >= 1) {
+          curX += Math.sin(t * 2.0 + cell.r * 0.28 + cell.c * 0.1) * 1.2;
+        }
+
+        const glyph = pMorph < 0.75
+          ? droneChars[Math.floor((elapsed * 0.025 + i) % droneChars.length)]
+          : cell.ch;
+
+        const rCol = Math.round(cell.droneCol[0] * (1 - easeMorph) + cell.cr * easeMorph);
+        const gCol = Math.round(cell.droneCol[1] * (1 - easeMorph) + cell.cg * easeMorph);
+        const bCol = Math.round(cell.droneCol[2] * (1 - easeMorph) + cell.cb * easeMorph);
+
+        ctx.fillStyle = `rgb(${rCol},${gCol},${bCol})`;
+        ctx.fillText(glyph, curX, curY);
       }
+    } else {
+      // Render Flower or Left Braille Portrait (Top -> Bottom)
+      for (let i = 0; i < revealCount; i++) {
+        const cell = cells[i];
+        const cellStart = (i / totalCells) * assemblyDuration;
+        const age = elapsed - cellStart;
+        const p = Math.min(1, Math.max(0, age / settleDuration));
+        const ease = 1 - Math.pow(1 - p, 3);
 
-      const glyph = p < 0.72
-        ? (isFlower
-            ? nameLetters[Math.floor((elapsed * 0.02 + i) % nameLetters.length)]
-            : randomBraille[Math.floor((elapsed * 0.03 + i) % randomBraille.length)])
-        : cell.ch;
+        let drawX = cell.c * cellW + swayX + cell.scatterX * (1 - ease);
+        let drawY = cell.r * cellH + swayY + cell.scatterY * (1 - ease);
 
-      const g = cell.shade;
-      if (isFlower) {
-        const [rCol, gCol, bCol] = getFlowerColors(flowerType, cell.kind, g, colorProgress, t);
-        ctx.fillStyle = p < 1
-          ? `rgba(255, 220, 230, ${(0.45 + 0.55 * p).toFixed(2)})`
-          : `rgb(${rCol},${gCol},${bCol})`;
-      } else {
-        const rCol = Math.min(255, Math.max(40, Math.round(g + pinkPulse * 0.4)));
-        const gCol = Math.min(255, Math.max(35, Math.round(g * 0.88)));
-        const bCol = Math.min(255, Math.max(40, Math.round(g * 0.94 + pinkPulse * 0.5)));
-        ctx.fillStyle = p < 1
-          ? `rgba(255, 130, 195, ${(0.45 + 0.55 * p).toFixed(2)})`
-          : `rgb(${rCol},${gCol},${bCol})`;
+        if (cell.isHairEdge && p >= 1) {
+          drawX += Math.sin(t * 2.0 + cell.r * 0.28 + cell.c * 0.1) * 1.1;
+        }
+
+        const glyph = p < 0.72
+          ? (isFlower
+              ? nameLetters[Math.floor((elapsed * 0.02 + i) % nameLetters.length)]
+              : randomBraille[Math.floor((elapsed * 0.03 + i) % randomBraille.length)])
+          : cell.ch;
+
+        const g = cell.shade;
+        if (isFlower) {
+          const [rCol, gCol, bCol] = getFlowerColors(flowerType, cell.kind, g, colorProgress, t);
+          ctx.fillStyle = p < 1
+            ? `rgba(255, 220, 230, ${(0.45 + 0.55 * p).toFixed(2)})`
+            : `rgb(${rCol},${gCol},${bCol})`;
+        } else {
+          const rCol = Math.min(255, Math.max(40, Math.round(g + pinkPulse * 0.4)));
+          const gCol = Math.min(255, Math.max(35, Math.round(g * 0.88)));
+          const bCol = Math.min(255, Math.max(40, Math.round(g * 0.94 + pinkPulse * 0.5)));
+          ctx.fillStyle = p < 1
+            ? `rgba(255, 130, 195, ${(0.45 + 0.55 * p).toFixed(2)})`
+            : `rgb(${rCol},${gCol},${bCol})`;
+        }
+
+        ctx.fillText(glyph, drawX, drawY);
       }
-
-      ctx.fillText(glyph, drawX, drawY);
     }
 
     for (let h = 0; h < hearts.length; h++) {

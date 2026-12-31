@@ -12,33 +12,7 @@
           "Tumhare narm haathon par",
           "Tumhari zulfon aur sar par shafqat se"
         ],
-        "saad_choice": "Tumhare forehead (mathey) par izzat aur piyaar se",
-        "reverse_question": "Aur ab sach batao: Saad ki taraf se tumhein sab se zyada konsi sweet kiss achi lagti hai?",
-        "reverse_options": [
-          "Forehead par pyari si izzat wali kiss",
-          "Cheeks par halki si shararti kiss",
-          "Haathon ko thaam kar un par kiss karna",
-          "Gale laga kar mathey ko choomna"
-        ],
-        "reveal_reaction": "✨ Awee meri jaan! Saad k dil mein tumhare liye be-inteha izzat hai, aur forehead par kiss karna uska sab se pakiza andaaz hai. Tumne bilkul theek pehchana!"
-      },
-      "stage2_challenge": {
-        "prompt": "Doosra sweet quote unlock karne k liye, Saad k liye 1 pyara sa sentence likhein:",
-        "instruction_urdu": "🌸 Chhota sa Note: Ye message Saad ko direct send nahi hoga! Yahan bina kisi jhijhak k Saad k liye koi bhi pyari si baat ya dua likhein ta k system aap dono ki sweet profile ko update kar sakay! 😊",
-        "placeholder": "Yahan Saad k liye koi pyari si romantic baat likhein...",
-        "min_words": 4,
-        "saad_sweet_reply": "MashaAllah... tumhari ye pyari si baat parh kar Saad ka dil khushi se bhar gaya hai!"
-      },
-      "stage3_challenge": {
-        "question": "Aakhri aazmaish: Jab Saad ghar aaye aur tum dono akele hon, toh tumhein uska konsa andaaz sab se pyara lagta hai?",
-        "options": [
-          "Pyar se paas baith kar hath thaam lena",
-          "Gale laga kar kehna k 'mujhe tumhari bohot yaad aa rahi thi'",
-          "Kandhe par sar rakh kar sukoon se baatein karna",
-          "Halki si smile k sath ankhon mein dekhna"
-        ],
-        "saad_favorite_option": "Gale laga kar kehna k 'mujhe tumhari bohot yaad aa rahi thi'",
-        "reveal_reaction": "Sachi Aneeza! Saad jab bhi ghar aata hai, sab se pehle tumhein gale laga kar apna sara din ka sukoon paana chahta hai. ❤️"
+        "saad_choice": "Tumhare forehead (mathey) par izzat aur piyaar se"
       }
     },
     {
@@ -51,33 +25,7 @@
           "K abhi ja kar iska hath pakar loon aur baatein karoon",
           "Upar diye gaye saare pyare khayalaat ek sath"
         ],
-        "saad_choice": "Upar diye gaye saare pyare khayalaat ek sath",
-        "reverse_question": "Aur jab Saad tumhein aese piyaar se dekhta hai, toh tumhein kaisa mehsoos hota hai?",
-        "reverse_options": [
-          "Bohot sharam aati hai aur chehra laal ho jata hai",
-          "Dil mein bohot sukoon aur khushi milti hai",
-          "Dil karta hai chupke se muskurayein",
-          "Bohot protected aur loved feel hota hai"
-        ],
-        "reveal_reaction": "🎯 Bilkul sahi pakra Aneeza! Saad jab bhi tumhein dekhta hai, uske dil se yahi saari pyari baatein nikalti hain!"
-      },
-      "stage2_challenge": {
-        "prompt": "Doosra quote lene k liye wo baat likhein jo aap chahti hain Saad roz subah aap se kahe:",
-        "instruction_urdu": "🌸 Yaad rahe: Ye message Saad ko direct show nahi ho raha. Be-jhijhak likhein k shohar ki konsi baat aap k dil ko achi lagti hai!",
-        "placeholder": "Saad subah aap se kya pyari baat bole? Yahan likhein...",
-        "min_words": 4,
-        "saad_sweet_reply": "Ye sun kar Saad roz subah aap k chehre par aesi hi muskurahat layega, InshaAllah!"
-      },
-      "stage3_challenge": {
-        "question": "Agar Saad aaj shaam aap k liye koi special surprise plan kare, toh aap ko kya sab se zyada pasand aayega?",
-        "options": [
-          "Hath pakar kar shaam ki thandi hawa mein long walk",
-          "Aap ka favorite khana ya sweet dish le kar aana",
-          "Ghar par candle-light mein sukoon se baithna",
-          "Pyara sa phool de kar matha choomna"
-        ],
-        "saad_favorite_option": "Pyara sa phool de kar matha choomna",
-        "reveal_reaction": "Aneeza tumne bilkul Saad ki pasand bata di! Ek pyara sa phool aur forehead kiss uski favorite feeling hai!"
+        "saad_choice": "Upar diye gaye saare pyare khayalaat ek sath"
       }
     },
     {
@@ -90,33 +38,7 @@
           "Jab tum sharma kar dupatta theek karti ho",
           "Jab tum Saad ki pasand ka suit pehan kar aati ho"
         ],
-        "saad_choice": "Jab tum sharma kar dupatta theek karti ho",
-        "reverse_question": "Aur jab Saad tumhare husn aur saadgi ki tareef karta hai, tab tumhara kya reaction hota hai?",
-        "reverse_options": [
-          "Sharmakar nazrein jhuka leti hoon",
-          "Halka sa muskura kar 'shukriya' kehti hoon",
-          "Dil hi dil mein bohot khush hoti hoon",
-          "Koshish karti hoon sharam chhupa sakoon"
-        ],
-        "reveal_reaction": "🌸 SubhanAllah! Saad ki sab se favorite cheez tumhara sharma kar dupatta theek karna hi hai, tum us waqt dunya ki sab se pyari larki lagti ho!"
-      },
-      "stage2_challenge": {
-        "prompt": "Ek meethi si baat share karein: Saad ka konsa caring andaaz aap ko sab se acha lagta hai?",
-        "instruction_urdu": "🌸 Pareshan na hon: Ye direct Saad k phone par nahi ja raha! Sirf system app ko aap ki pasand k mutabiq customize karne k liye hai, dil se likhein!",
-        "placeholder": "Saad ka konsa care karne wala andaaz acha lagta hai? Likhein...",
-        "min_words": 4,
-        "saad_sweet_reply": "Aap ki qadar aur care karna Saad ki sab se pehli priority hai meri jaan!"
-      },
-      "stage3_challenge": {
-        "question": "Jab Saad tumhara hath apne dono haathon mein thaam kar baithta hai, toh dil mein kya aata hai?",
-        "options": [
-          "Aisa lagta hai dunya ki har fikar khatam ho gayi",
-          "Bohot mehfooz aur khush feel hota hai",
-          "Dil chahta hai ye waqt yahin ruk jaye",
-          "Ye saari feelings ek sath mehsos hoti hain"
-        ],
-        "saad_favorite_option": "Ye saari feelings ek sath mehsos hoti hain",
-        "reveal_reaction": "MashaAllah! Saad k hath mein jab tumhara narm hath hota hai, toh usay lagta hai uske paas dunya ka sab se bara khazana hai."
+        "saad_choice": "Jab tum sharma kar dupatta theek karti ho"
       }
     },
     {
@@ -129,33 +51,163 @@
           "Tumhari hansi sunna aur tumhara muskurata chehra dekhna",
           "Tumhara hath thaam kar din bhar ki baatein share karna"
         ],
-        "saad_choice": "Tumhara sar uske kandhe par ho aur sukoon se baithna",
-        "reverse_question": "Aur jab dunya ki thakan ho, tab tumhein sab se zyada sukoon kahan milta hai?",
-        "reverse_options": [
-          "Saad k qareeb baith kar uska sahara lene mein",
-          "Uski baahon mein sar rakh kar rone ya hansne mein",
-          "Uska hath thaam kar chup chaap baithne mein",
-          "Uski ankhon mein piyaar dekhne mein"
-        ],
-        "reveal_reaction": "❤️ Meri pyari Aneeza! Tumhara sar jab Saad k kandhe par hota hai, toh uski sari thakan bilkul gayab ho jati hai!"
-      },
-      "stage2_challenge": {
-        "prompt": "Agla quote unlock karne k liye Saad k liye koi pyari si dua ya message likhein:",
-        "instruction_urdu": "🌸 Yaad rakhein: Ye likha hua Saad ko direct send nahi ho raha! Ye aap dono k mutual love harmony profile k liye hai. Be-jhijhak likhein!",
-        "placeholder": "Saad k liye koi pyari dua ya dil ki baat yahan likhein...",
-        "min_words": 4,
-        "saad_sweet_reply": "Ameen Summa Ameen! Tum jaisi duaon wali biwi milna Saad ki khush-naseebi hai!"
-      },
-      "stage3_challenge": {
-        "question": "Saad aur tumhari shadi shuda zindagi mein tumhare liye sab se important cheez kya hai?",
+        "saad_choice": "Tumhara sar uske kandhe par ho aur sukoon se baithna"
+      }
+    },
+    {
+      "game_id": "game_05",
+      "stage1_question": {
+        "question": "Agar Saad aur tum baarish mein ghar ki chhat ya balcony mein hon, toh Saad kya karna chahega?",
         "options": [
-          "Hamesha ek doosre ki izzat aur respect karna",
-          "Har haal mein ek doosre ka sath aur dhiyaan rakhna",
-          "Chhoti chhoti khushiyan mil kar celebrate karna",
-          "Ye sab kuch aur hamesha ka piyaar aur dosti"
+          "Tumhare sath garam chai aur pakore enjoy karna",
+          "Tumhara hath pakar kar baarish ki boondein dekhna",
+          "Apna jacket ya shawl tumhare kandhon par daalna",
+          "Tumhein gale laga kar thandi hawa mehsoos karna"
         ],
-        "saad_favorite_option": "Ye sab kuch aur hamesha ka piyaar aur dosti",
-        "reveal_reaction": "Alhamdulillah! Saad ka wada hai k wo hamesha tumhara behtareen dost, shohar aur sahara ban kar rahega!"
+        "saad_choice": "Tumhara hath pakar kar baarish ki boondein dekhna"
+      }
+    },
+    {
+      "game_id": "game_06",
+      "stage1_question": {
+        "question": "Saad ko tumhari kaunsi aadat par sab se zyada piyaar aata hai?",
+        "options": [
+          "Jab tum chhoti chhoti baaton par khush ho jati ho",
+          "Jab tum uski chhoti si baat par sharma jati ho",
+          "Jab tum khayal rakh kar poochti ho 'khana khaya?'",
+          "Jab tum halka sa rooth kar pyar se manati ho"
+        ],
+        "saad_choice": "Jab tum uski chhoti si baat par sharma jati ho"
+      }
+    },
+    {
+      "game_id": "game_07",
+      "stage1_question": {
+        "question": "Agar Saad aaj tumhare liye ek chhota sa surprise gift laye, toh tumhein kya sab se zyada pasand aayega?",
+        "options": [
+          "Fresh red roses aur ek pyara sa handwritten note",
+          "Tumhara favorite perfume ya bracelet",
+          "Shaam ko long drive aur ice-cream",
+          "Tumhari pasand ka dinner aur sukoon ki baatein"
+        ],
+        "saad_choice": "Fresh red roses aur ek pyara sa handwritten note"
+      }
+    },
+    {
+      "game_id": "game_08",
+      "stage1_question": {
+        "question": "Jab tum kisi baat par thori si udas hoti ho, toh Saad sab se pehle kya karta hai?",
+        "options": [
+          "Paas baith kar pyar se poochta hai kya hua",
+          "Tumhein hansane k liye koi funny baat kehta hai",
+          "Tumhara hath pakar kar chup chaap sath baithta hai",
+          "Gale laga kar kehta hai 'main hoon na, fikar na karo'"
+        ],
+        "saad_choice": "Gale laga kar kehta hai 'main hoon na, fikar na karo'"
+      }
+    },
+    {
+      "game_id": "game_09",
+      "stage1_question": {
+        "question": "Raat ko sone se pehle Saad ko sab se acha kya lagta hai?",
+        "options": [
+          "Din bhar ki pyari baatein share karna",
+          "Tumhare mathay par goodnight kiss dena",
+          "Tumhein apni baahon mein sukoon se sulana",
+          "Halki si muskurahat k sath tumhein dekhna"
+        ],
+        "saad_choice": "Tumhare mathay par goodnight kiss dena"
+      }
+    },
+    {
+      "game_id": "game_10",
+      "stage1_question": {
+        "question": "Saad k phone ya dil mein tumhari sab se pyari yaad konsi rehti hai?",
+        "options": [
+          "Tumhari masoom si muskurahat wali photo",
+          "Tumhara pyar se uska naam lena",
+          "Tumhara pehli dafa sharma kar dekhna",
+          "Har wo lamha jo tumhare sath guzra ho"
+        ],
+        "saad_choice": "Har wo lamha jo tumhare sath guzra ho"
+      }
+    },
+    {
+      "game_id": "game_11",
+      "stage1_question": {
+        "question": "Jab Saad kaam par hota hai aur tumhara message aata hai, toh usay kaisa lagta hai?",
+        "options": [
+          "Foran chehre par ek badi si smile aa jati hai",
+          "Saari thakan aur tension door ho jati hai",
+          "Dil karta hai kaam chhor kar ghar aa jaye",
+          "Dil mein sukoon aur shukar aata hai"
+        ],
+        "saad_choice": "Foran chehre par ek badi si smile aa jati hai"
+      }
+    },
+    {
+      "game_id": "game_12",
+      "stage1_question": {
+        "question": "Agar Saad aur tum ek sath long drive par jayein, toh tumhein kya sab se zyada maza dega?",
+        "options": [
+          "Halki si romantic music aur khidki se thandi hawa",
+          "Saad ka ek hath steering par aur doosra tumhare hath mein",
+          "Raaste mein ruk kar garam chai peena",
+          "Bina kisi manzil k bas baatein karte rehna"
+        ],
+        "saad_choice": "Saad ka ek hath steering par aur doosra tumhare hath mein"
+      }
+    },
+    {
+      "game_id": "game_13",
+      "stage1_question": {
+        "question": "Saad ko tumhari awaaz kab sab se zyada meethi lagti hai?",
+        "options": [
+          "Jab tum subah neend mein pyar se bolti ho",
+          "Jab tum khul kar hansti ho",
+          "Jab tum phone par 'Suno...' kehti ho",
+          "Jab tum uske liye dua karti ho"
+        ],
+        "saad_choice": "Jab tum khul kar hansti ho"
+      }
+    },
+    {
+      "game_id": "game_14",
+      "stage1_question": {
+        "question": "Tum dono k rishte ki sab se khoobsurat baat kya hai?",
+        "options": [
+          "Ek doosre ki izzat aur be-inteha bharosa",
+          "Bina bole ek doosre ka dil samajh jana",
+          "Har mushkil mein ek doosre ka sahara banna",
+          "Chhoti chhoti khushiyon mein mohabbat dhoondna"
+        ],
+        "saad_choice": "Bina bole ek doosre ka dil samajh jana"
+      }
+    },
+    {
+      "game_id": "game_15",
+      "stage1_question": {
+        "question": "Jab Saad tumhein ready hote hue dekhta hai, toh usay kya sab se acha lagta hai?",
+        "options": [
+          "Tumhari ankhon ka kajal aur pyari si smile",
+          "Tumhara bar bar poochhna 'kaisi lag rahi hoon?'",
+          "Tumhari jhumkay aur choodiyan",
+          "Tumhari saadgi aur noorani chehra"
+        ],
+        "saad_choice": "Tumhara bar bar poochhna 'kaisi lag rahi hoon?'"
+      }
+    },
+    {
+      "game_id": "game_16",
+      "stage1_question": {
+        "question": "Saad tumhare sath apni poori zindagi mein sab se zyada kya chahta hai?",
+        "options": [
+          "Hamesha tumhari ankhon mein khushi aur sukoon dekhna",
+          "Tumhare sath har saal naye pyare safar karna",
+          "Har subah tumhare chehre se din shuru karna",
+          "Dunya aur aakhirat dono mein tumhara sath"
+        ],
+        "saad_choice": "Dunya aur aakhirat dono mein tumhara sath"
       }
     }
   ]
