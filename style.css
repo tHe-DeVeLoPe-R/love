@@ -1431,6 +1431,143 @@ html, body {
   box-shadow: 0 8px 28px rgba(255, 42, 112, 0.8);
 }
 
+/* ==================================================
+   NEW YEAR 2027 TRANSPARENT LOGIN SCREEN
+   ================================================== */
+.ny-sparkles {
+  font-size: 2.1rem;
+  margin-bottom: 12px;
+  animation: photoHeartbeat 2.4s infinite;
+}
+
+.ny-love-title {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  line-height: 1.35;
+  color: #ffe4ec;
+  text-align: center;
+  text-shadow: 0 0 18px rgba(255, 110, 180, 0.65);
+  margin-bottom: 24px;
+}
+
+.ny-transparent-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  background: transparent;
+  border: none;
+  padding: 6px 0;
+}
+
+.ny-transparent-input {
+  width: 100%;
+  max-width: 280px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 140, 180, 0.4);
+  border-radius: 999px;
+  padding: 14px 20px;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  text-align: center;
+  letter-spacing: 3px;
+  outline: none;
+  backdrop-filter: blur(6px);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.ny-transparent-input::placeholder {
+  letter-spacing: 0.5px;
+  color: rgba(255, 200, 225, 0.6);
+}
+
+.ny-transparent-input:focus {
+  border-color: #ff6eb4;
+  box-shadow: 0 0 18px rgba(255, 42, 112, 0.35);
+}
+
+.ny-login-error {
+  font-size: 0.84rem;
+  color: #fda4af;
+  text-align: center;
+  margin: 0;
+}
+
+.ny-login-btn {
+  max-width: 240px;
+}
+
+.pq-rank-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.rank-badge-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ff2a70;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Profile Hotness Level Meter */
+.hotness-card {
+  width: 100%;
+  max-width: 320px;
+  background: rgba(255, 42, 112, 0.10);
+  border: 1px solid rgba(255, 110, 180, 0.35);
+  border-radius: 16px;
+  padding: 10px 14px;
+  margin: 0 auto 14px;
+  box-shadow: 0 4px 18px rgba(255, 42, 112, 0.15);
+}
+
+.hotness-card-compact {
+  margin: 8px auto 12px;
+}
+
+.hotness-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.80rem;
+  font-weight: 700;
+  color: #ffe4ec;
+  margin-bottom: 7px;
+}
+
+.hotness-value {
+  color: #ff85b3;
+  letter-spacing: 0.4px;
+}
+
+.hotness-bar-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.hotness-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff2a70, #ff6eb4, #ffd166);
+  box-shadow: 0 0 10px rgba(255, 42, 112, 0.7);
+  transition: width 0.6s ease;
+}
+
 /* Mobile Responsiveness */
 @media (max-width: 380px) {
   .photo-frame-container {

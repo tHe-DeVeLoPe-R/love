@@ -210,5 +210,79 @@
         "saad_choice": "Dunya aur aakhirat dono mein tumhara sath"
       }
     }
+  ],
+  "personal_questions": [
+    {
+      "id": "pq_01",
+      "type": "choice",
+      "question": "How much you enjoy the foreplay with your man ?",
+      "options": ["0/10", "5/10", "6/10", "9/10", "10/10"]
+    },
+    {
+      "id": "pq_02",
+      "type": "choice",
+      "question": "How much you enjoy the sex drive with him ?",
+      "options": ["0/10", "5/10", "6/10", "9/10", "10/10"]
+    },
+    {
+      "id": "pq_03",
+      "type": "choice",
+      "question": "How much you enjoy his kissing ?",
+      "options": ["0/10", "5/10", "6/10", "9/10", "10/10"]
+    },
+    {
+      "id": "pq_04",
+      "type": "rank",
+      "question": "Rank where you like the kiss most ? (Tap in order from #1 most favorite to #6)",
+      "items": ["Shoulders", "Neck", "Lips", "Boobs", "Belly", "Little below belly button"]
+    },
+    {
+      "id": "pq_05",
+      "type": "choice",
+      "question": "How good it feels when he gives you a ring or a surprise gift?",
+      "options": ["Makes me feel like a queen 👑", "Super romantic & special 💖", "So happy I can't stop smiling 😊", "Melts my heart completely ❤️", "10/10 best feeling ever"]
+    },
+    {
+      "id": "pq_06",
+      "type": "choice",
+      "question": "After how many days after periods do you become so aroused?",
+      "options": ["Right after ghusl (Day 1)", "2–3 days after periods", "4–5 days after periods", "Around a week after", "Depends on how romantic he is 😉"]
+    },
+    {
+      "id": "pq_07",
+      "type": "choice",
+      "question": "If you are given a chance to be intimate with Saad, which will be the best part you always want him to do?",
+      "options": ["Rub & caress you gently", "Grab & kiss your boobs", "Slow deep kissing & tight cuddling", "Neck kisses & holding you close", "All of these together 🔥❤️"]
+    },
+    {
+      "id": "pq_08",
+      "type": "choice",
+      "question": "How does it feel when he asks you 'do you need any beauty product?'",
+      "options": ["Feel so cared for & loved 💖", "Love that he notices my little needs", "Makes me feel extra pampered ✨", "10/10 sweet husband vibes", "Makes me want to hug him tight 🤗"]
+    },
+    {
+      "id": "pq_09",
+      "type": "choice",
+      "question": "How much does he take care of you regarding your needs like products, clothing, etc.?",
+      "options": ["0/10", "5/10", "7/10", "9/10", "10/10 - Always takes care of everything"]
+    },
+    {
+      "id": "pq_10",
+      "type": "choice",
+      "question": "When you two are alone at night, what puts you in the most romantic mood?",
+      "options": ["Soft whispers & cuddling close", "Long slow kisses on neck & lips", "When he gently massages & touches you", "Complimenting how pretty you look", "Just being wrapped in his arms ❤️"]
+    },
+    {
+      "id": "pq_11",
+      "type": "choice",
+      "question": "What kind of touch from Saad makes your heart beat the fastest?",
+      "options": ["Pulling you close by your waist", "Caressing your face & kissing your forehead", "Slowly touching your back & shoulders", "Holding your hands tight during closeness", "Warm tight hugs from behind 🥰"]
+    },
+    {
+      "id": "pq_12",
+      "type": "choice",
+      "question": "How much do you crave his closeness when he comes home after a long day?",
+      "options": ["5/10", "7/10", "8/10", "9/10", "10/10 - Wait for him all day ❤️"]
+    }
   ]
 }

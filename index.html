@@ -49,6 +49,31 @@
   <main class="mobile-viewport">
 
     <!-- ============================================== -->
+    <!-- NEW YEAR'S EVE SPECIAL START & TRANSPARENT LOGIN -->
+    <!-- ============================================== -->
+    <section id="newyear-login-card" class="interactive-card hidden">
+      <div class="ny-sparkles">🎆✨🥂✨🎆</div>
+      <h1 class="ny-love-title">Love You Hoty my Love my wife my life</h1>
+
+      <form id="ny-login-form" class="ny-transparent-form" autocomplete="off">
+        <input
+          type="password"
+          id="ny-password-input"
+          class="ny-transparent-input"
+          placeholder="Enter Password..."
+          inputmode="numeric"
+          required
+        >
+        <p id="ny-login-error" class="ny-login-error hidden">Oops meri jaan, galat password! Dobara try karo 😉</p>
+        <button type="submit" id="ny-login-btn" class="start-btn ny-login-btn">
+          <span class="btn-glow"></span>
+          <span class="btn-text">🔓 Login</span>
+          <span class="btn-hearts">💖🎆</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- ============================================== -->
     <!-- SCREEN 1: WELCOME & HER RANDOM PHOTO (ROMAN URDU) -->
     <!-- ============================================== -->
     <section id="opening-card" class="interactive-card">
@@ -66,6 +91,17 @@
         Meri har ek dua aur har ek muskurahat sirf tumhare sath wabasta hai. Tumhare liye banaye gaye is pyare se portal
         mein khushamdeed meri jaan!
       </p>
+
+      <!-- Profile Hotness Level Meter -->
+      <div class="hotness-card" id="profile-hotness-card">
+        <div class="hotness-top-row">
+          <span class="hotness-label">🔥 Profile Hotness Level</span>
+          <span class="hotness-value" id="hotness-value-text">0 / 100</span>
+        </div>
+        <div class="hotness-bar-track">
+          <div class="hotness-bar-fill" id="hotness-bar-fill" style="width: 0%;"></div>
+        </div>
+      </div>
 
       <!-- Romantic Image Frame -->
       <div class="photo-frame-container" id="photo-container">
@@ -186,6 +222,50 @@
         </button>
       </div>
 
+      <!-- PERSONAL INTIMACY & CARE BREAK PANEL (Between 1st Sketch & 2nd Sketch) -->
+      <div id="personal-q-panel" class="game-stage hidden">
+        <div id="pq-intro-box">
+          <div class="stage-badge">🔥 Secret Profile Break 😉</div>
+          <div class="hotness-card hotness-card-compact">
+            <div class="hotness-top-row">
+              <span class="hotness-label">🔥 Current Hotness Level</span>
+              <span class="hotness-value" id="pq-hotness-value-text">0 / 100</span>
+            </div>
+            <div class="hotness-bar-track">
+              <div class="hotness-bar-fill" id="pq-hotness-bar-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <h2 class="stage-question">
+            We will have more screens for you, but let's have a break! Need some personal info to match your sex life with Saad's answers about you...
+          </h2>
+          <div class="confidential-box">
+            <span class="lock-icon">🔒</span>
+            <p>
+              Don't worry your answers will be kept secret, not be shown to Saad or anyone! Once your profile reaches some hotness level we will also start showing Saad's answers against you — but for now they are kept secret, first you need to show how naughty you can be... 😉❤️
+            </p>
+          </div>
+          <button id="pq-start-btn" class="continue-btn" type="button">
+            Okay, ask today's personal question 🔥
+          </button>
+        </div>
+
+        <div id="pq-question-box" class="hidden">
+          <div class="stage-badge">💖 Today's Secret Question</div>
+          <h2 class="stage-question" id="pq-question-text"></h2>
+          <div class="options-grid" id="pq-options"></div>
+
+          <!-- Ranking UI for "Rank where you like the kiss most" -->
+          <div id="pq-rank-box" class="hidden">
+            <p class="stage-subtitle">Tap each spot in order from <strong>#1 (Most Favorite)</strong> to <strong>#6</strong>:</p>
+            <div class="options-grid" id="pq-rank-options"></div>
+            <div class="pq-rank-actions">
+              <button id="pq-rank-reset-btn" class="secondary-btn" type="button" style="margin-top:8px;">↺ Reset Order</button>
+              <button id="pq-rank-submit-btn" class="continue-btn hidden" type="button" style="margin-top:8px;">Submit Ranking 💖</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- STAGE 2: Romantic Sentence Challenge for Saad (WITH TRICK NOTICE!) -->
       <div id="stage-2-panel" class="game-stage hidden">
         <div class="stage-badge">💌 Doosra Marhala: Dil Ki Baat</div>
@@ -297,6 +377,19 @@
     </section>
 
   </main>
+
+  <!-- ============================================== -->
+  <!-- NEW YEAR FIREWORKS + ASCII GREETING SCREEN     -->
+  <!-- ============================================== -->
+  <section id="newyear-fireworks-screen" class="braille-screen hidden" aria-label="Happy New Year 2027">
+    <button id="ny-mute-btn" class="braille-mute-btn" type="button" title="Toggle Music">🔊</button>
+    <div class="braille-stage">
+      <canvas id="newyear-canvas" class="braille-canvas"></canvas>
+      <button id="ny-enter-btn" class="reveal-real-flower-btn hidden" type="button">
+        Meri jan yaha click kro 💖✨
+      </button>
+    </div>
+  </section>
 
   <!-- ============================================== -->
   <!-- SCREEN 5: FULL-BLACK BRAILLE ASCII ART SCREEN  -->

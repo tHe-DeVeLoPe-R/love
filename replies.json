@@ -30,5 +30,57 @@
     "details": {
       "word_count": 4
     }
+  },
+  {
+    "timestamp": "2026-12-31 03:56:40 PM",
+    "date": "2026-12-31",
+    "stage": "Marhala 1: Aaj Ka Sawaal",
+    "question": "Raat ko sone se pehle Saad ko sab se acha kya lagta hai?",
+    "her_reply": "Tumhein apni baahon mein sukoon se sulana",
+    "details": {
+      "saad_choice": "Tumhare mathay par goodnight kiss dena",
+      "matched": false
+    }
+  },
+  {
+    "timestamp": "2026-12-31 03:57:46 PM",
+    "date": "2026-12-31",
+    "stage": "Aneeza Ka Romantic Paigham",
+    "question": "Meri jaan, mere liye 1 pyari si romantic baat likho:",
+    "her_reply": "dwied ewdiwe dw dw d",
+    "details": {
+      "word_count": 5
+    }
+  },
+  {
+    "timestamp": "2026-12-31 04:26:30 PM",
+    "date": "2026-12-31",
+    "stage": "Marhala 1: Aaj Ka Sawaal",
+    "question": "Agar Saad aaj tumhare liye ek chhota sa surprise gift laye, toh tumhein kya sab se zyada pasand aayega?",
+    "her_reply": "Tumhari pasand ka dinner aur sukoon ki baatein",
+    "details": {
+      "saad_choice": "Fresh red roses aur ek pyara sa handwritten note",
+      "matched": false
+    }
+  },
+  {
+    "timestamp": "2026-12-31 04:27:32 PM",
+    "date": "2026-12-31",
+    "stage": "Personal Secret Question",
+    "question": "How much you enjoy the foreplay with your man ?",
+    "her_reply": "9/10",
+    "details": {
+      "question_id": "pq_01"
+    }
+  },
+  {
+    "timestamp": "2026-12-31 04:27:40 PM",
+    "date": "2026-12-31",
+    "stage": "Aneeza Ka Romantic Paigham",
+    "question": "Meri jaan, mere liye 1 pyari si romantic baat likho:",
+    "her_reply": "e e4r et t",
+    "details": {
+      "word_count": 4
+    }
   }
 ]

@@ -61,6 +61,8 @@ const STORAGE_SURPRISE_HISTORY = "saad_aneeza_surprise_history_v1";
 const STORAGE_LAST_COMPLETED_AT = "saad_aneeza_last_completed_at_v1";
 const STORAGE_QUOTE_HISTORY_14D = "saad_aneeza_quote_history_14d_v1";
 const STORAGE_USED_GAMES = "saad_aneeza_used_games_v1";
+const STORAGE_USED_PERSONAL_Q = "saad_aneeza_used_personal_q_v1";
+const STORAGE_HOTNESS_LEVEL = "saad_aneeza_hotness_level_v1";
 const LOCK_DURATION_MS = 24 * 60 * 60 * 1000;
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -84,6 +86,14 @@ const shiftDesc = document.getElementById("shift-desc");
 const shiftStatusText = document.getElementById("shift-status-text");
 
 const openingCard = document.getElementById("opening-card");
+const newyearLoginCard = document.getElementById("newyear-login-card");
+const nyLoginForm = document.getElementById("ny-login-form");
+const nyPasswordInput = document.getElementById("ny-password-input");
+const nyLoginError = document.getElementById("ny-login-error");
+const nyFireworksScreen = document.getElementById("newyear-fireworks-screen");
+const nyCanvas = document.getElementById("newyear-canvas");
+const nyEnterBtn = document.getElementById("ny-enter-btn");
+const nyMuteBtn = document.getElementById("ny-mute-btn");
 const birthdayCard = document.getElementById("birthday-card");
 const gameCard = document.getElementById("game-card");
 const goodbyeCard = document.getElementById("goodbye-card");
@@ -137,6 +147,20 @@ const verdictMsg = document.getElementById("verdict-msg");
 const showQuoteBtn = document.getElementById("show-quote-btn");
 
 const stage2Panel = document.getElementById("stage-2-panel");
+const personalQPanel = document.getElementById("personal-q-panel");
+const pqIntroBox = document.getElementById("pq-intro-box");
+const pqStartBtn = document.getElementById("pq-start-btn");
+const pqQuestionBox = document.getElementById("pq-question-box");
+const pqQuestionText = document.getElementById("pq-question-text");
+const pqOptions = document.getElementById("pq-options");
+const pqRankBox = document.getElementById("pq-rank-box");
+const pqRankOptions = document.getElementById("pq-rank-options");
+const pqRankResetBtn = document.getElementById("pq-rank-reset-btn");
+const pqRankSubmitBtn = document.getElementById("pq-rank-submit-btn");
+const hotnessValueText = document.getElementById("hotness-value-text");
+const hotnessBarFill = document.getElementById("hotness-bar-fill");
+const pqHotnessValueText = document.getElementById("pq-hotness-value-text");
+const pqHotnessBarFill = document.getElementById("pq-hotness-bar-fill");
 const s2Prompt = document.getElementById("s2-prompt");
 const s2Instruction = document.getElementById("s2-instruction");
 const s2Input = document.getElementById("s2-input");
@@ -216,10 +240,288 @@ async function initAppData() {
 
   selectDailyContent();
   initOpeningScreen();
+  renderHotnessUI();
   check24HourLock();
+  initNewYearMode();
   startContinuousEmojiRain();
 
   initNativeNotifications();
+}
+
+// ----------------------------------------------------
+// NEW YEAR 2027 MODE (Dec 31 >= 7:00 PM or Jan 1)
+// ----------------------------------------------------
+let nyAnimFrameId = null;
+
+function isNewYearWindow() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("ny") === "1") return true;
+  const now = new Date();
+  const m = now.getMonth(); // 11 = Dec, 0 = Jan
+  const d = now.getDate();
+  const h = now.getHours();
+  return (m === 11 && d === 31 && h >= 19) || (m === 0 && d === 1);
+}
+
+function initNewYearMode() {
+  if (!isNewYearWindow() || !newyearLoginCard) return;
+  if (isWithin24HourLock()) return;
+  openingCard.classList.add("hidden");
+  newyearLoginCard.classList.remove("hidden");
+}
+
+if (nyLoginForm) {
+  nyLoginForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const entered = (nyPasswordInput.value || "").trim();
+    if (entered !== "2109") {
+      if (nyLoginError) nyLoginError.classList.remove("hidden");
+      nyPasswordInput.value = "";
+      nyPasswordInput.focus();
+      return;
+    }
+    if (nyLoginError) nyLoginError.classList.add("hidden");
+    unlockRomanticAudio();
+    newyearLoginCard.classList.add("hidden");
+    startNewYearFireworks();
+  });
+}
+
+if (nyMuteBtn) {
+  nyMuteBtn.addEventListener("click", () => {
+    isAudioMuted = !isAudioMuted;
+    nyMuteBtn.textContent = isAudioMuted ? "🔇" : "🔊";
+    if (brailleMuteBtn) brailleMuteBtn.textContent = nyMuteBtn.textContent;
+    if (masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(isAudioMuted ? 0 : 0.35, audioCtx.currentTime, 0.05);
+    }
+  });
+}
+
+if (nyEnterBtn) {
+  nyEnterBtn.addEventListener("click", () => {
+    if (nyAnimFrameId !== null) {
+      cancelAnimationFrame(nyAnimFrameId);
+      nyAnimFrameId = null;
+    }
+    stopRomanticAudio();
+    nyFireworksScreen.classList.add("hidden");
+    gameCard.classList.remove("hidden");
+    startStage1();
+  });
+}
+
+function buildAsciiTextParticles(lines, cssW, cssH) {
+  const off = document.createElement("canvas");
+  const w = 140;
+  const h = 72;
+  off.width = w;
+  off.height = h;
+  const octx = off.getContext("2d");
+  octx.fillStyle = "#000";
+  octx.fillRect(0, 0, w, h);
+  octx.fillStyle = "#fff";
+  octx.textAlign = "center";
+  octx.textBaseline = "middle";
+
+  // Line 1: Happy New Year 2027 (bold larger)
+  octx.font = "bold 14px Georgia, serif";
+  octx.fillText(lines[0], w / 2, 18);
+  // Line 2 & 3: Welcome to the Love app, your first entry.
+  octx.font = "bold 9px Arial, sans-serif";
+  octx.fillText(lines[1], w / 2, 42);
+  octx.fillText(lines[2], w / 2, 56);
+
+  const imgData = octx.getImageData(0, 0, w, h).data;
+  const asciiPool = ["*", "+", "•", "✦", "✧", "♥", "2", "0", "2", "7", "★"];
+  const particles = [];
+  const scaleX = cssW / w;
+  const scaleY = (cssH * 0.62) / h;
+  const offsetY = cssH * 0.20;
+
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const alpha = imgData[(y * w + x) * 4];
+      if (alpha > 110) {
+        const isTitle = y < 30;
+        particles.push({
+          tx: x * scaleX,
+          ty: offsetY + y * scaleY,
+          sx: Math.random() * cssW,
+          sy: Math.random() * cssH,
+          ch: asciiPool[(x + y) % asciiPool.length],
+          isTitle,
+          delay: (y / h) * 3200 + Math.random() * 700
+        });
+      }
+    }
+  }
+  return particles;
+}
+
+function startNewYearFireworks() {
+  if (!nyFireworksScreen || !nyCanvas) return;
+  nyFireworksScreen.classList.remove("hidden");
+  if (nyEnterBtn) nyEnterBtn.classList.add("hidden");
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const cssW = Math.min(window.innerWidth * 0.96, 440);
+  const cssH = Math.min(window.innerHeight * 0.70, 520);
+  nyCanvas.style.width = `${cssW}px`;
+  nyCanvas.style.height = `${cssH}px`;
+  nyCanvas.width = Math.floor(cssW * dpr);
+  nyCanvas.height = Math.floor(cssH * dpr);
+
+  const ctx = nyCanvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // Letter-by-letter plain English lines
+  const lines = [
+    { text: "Happy New Year 2027", y: cssH * 0.36, font: 'bold 28px "Playfair Display", Georgia, serif', color: [255, 215, 110], glow: "rgba(255, 210, 90, 0.75)" },
+    { text: "Welcome to the Love app,", y: cssH * 0.50, font: '600 18px "Plus Jakarta Sans", sans-serif', color: [255, 155, 205], glow: "rgba(255, 110, 180, 0.65)" },
+    { text: "your first entry.", y: cssH * 0.58, font: '600 18px "Plus Jakarta Sans", sans-serif', color: [255, 155, 205], glow: "rgba(255, 110, 180, 0.65)" }
+  ];
+
+  // Precompute centered x positions for each letter
+  const letterTimings = [];
+  let letterIndex = 0;
+  lines.forEach((line) => {
+    ctx.font = line.font;
+    const totalW = ctx.measureText(line.text).width;
+    const startX = (cssW - totalW) / 2;
+    for (let i = 0; i < line.text.length; i++) {
+      const ch = line.text[i];
+      const prefixW = ctx.measureText(line.text.slice(0, i)).width;
+      if (ch !== " ") {
+        letterTimings.push({
+          text: ch,
+          x: startX + prefixW,
+          y: line.y,
+          font: line.font,
+          color: line.color,
+          glow: line.glow,
+          appearAt: 500 + letterIndex * 95
+        });
+      }
+      letterIndex++;
+    }
+  });
+
+  const rockets = [];
+  const sparks = [];
+  const fwColors = ["#ff4da6", "#ffd166", "#4cc9f0", "#ff595e", "#c77dff", "#80ed99"];
+
+  function spawnRocket() {
+    rockets.push({
+      x: cssW * (0.15 + Math.random() * 0.70),
+      y: cssH,
+      vx: (Math.random() - 0.5) * 40,
+      vy: -(240 + Math.random() * 140),
+      targetY: cssH * (0.12 + Math.random() * 0.40),
+      color: fwColors[Math.floor(Math.random() * fwColors.length)]
+    });
+  }
+
+  function explodeRocket(r) {
+    const count = 34;
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.2;
+      const spd = 45 + Math.random() * 115;
+      sparks.push({
+        x: r.x,
+        y: r.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 1.0,
+        decay: 0.55 + Math.random() * 0.45,
+        color: r.color
+      });
+    }
+  }
+
+  startRomanticPadLoop();
+  spawnRocket();
+  spawnRocket();
+
+  const startTime = performance.now();
+  let lastTime = startTime;
+  let lastRocketAt = 0;
+  let buttonShown = false;
+  const totalTextFinishAt = 500 + letterIndex * 95 + 550;
+
+  function renderNY(now) {
+    const elapsed = now - startTime;
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.26)";
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    if (elapsed - lastRocketAt > 650) {
+      lastRocketAt = elapsed;
+      spawnRocket();
+    }
+
+    // Update & draw rockets
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.x += r.vx * dt;
+      r.y += r.vy * dt;
+      r.vy += 90 * dt;
+      ctx.fillStyle = r.color;
+      ctx.fillRect(r.x - 1.5, r.y - 4, 3, 6);
+      if (r.y <= r.targetY || r.vy >= 0) {
+        explodeRocket(r);
+        rockets.splice(i, 1);
+      }
+    }
+
+    // Update & draw firework sparks
+    ctx.font = "10px sans-serif";
+    ctx.textBaseline = "middle";
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 75 * dt;
+      s.life -= s.decay * dt;
+      if (s.life <= 0) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, s.life);
+      ctx.fillStyle = s.color;
+      ctx.fillText("✦", s.x, s.y);
+    }
+    ctx.globalAlpha = 1;
+
+    // Draw plain English letters one by one with smooth glow & upward float
+    ctx.textBaseline = "middle";
+    for (let i = 0; i < letterTimings.length; i++) {
+      const lt = letterTimings[i];
+      if (elapsed < lt.appearAt) continue;
+      const p = Math.min(1, (elapsed - lt.appearAt) / 360);
+      const ease = 1 - Math.pow(1 - p, 3);
+      const yOffset = (1 - ease) * 10;
+
+      ctx.save();
+      ctx.font = lt.font;
+      ctx.shadowColor = lt.glow;
+      ctx.shadowBlur = 14 * ease;
+      ctx.fillStyle = `rgba(${lt.color[0]}, ${lt.color[1]}, ${lt.color[2]}, ${ease.toFixed(2)})`;
+      ctx.fillText(lt.text, lt.x, lt.y + yOffset);
+      ctx.restore();
+    }
+
+    if (!buttonShown && elapsed > totalTextFinishAt) {
+      buttonShown = true;
+      if (nyEnterBtn) nyEnterBtn.classList.remove("hidden");
+    }
+
+    nyAnimFrameId = requestAnimationFrame(renderNY);
+  }
+
+  nyAnimFrameId = requestAnimationFrame(renderNY);
 }
 
 // ----------------------------------------------------
@@ -271,6 +573,29 @@ function check24HourLock() {
   updateCountdown();
   cooldownIntervalId = setInterval(updateCountdown, 1000);
   return true;
+}
+
+function getHotnessLevel() {
+  const raw = parseInt(localStorage.getItem(STORAGE_HOTNESS_LEVEL) || "0", 10);
+  if (Number.isNaN(raw)) return 0;
+  return Math.max(0, Math.min(100, raw));
+}
+
+function renderHotnessUI() {
+  const level = getHotnessLevel();
+  if (hotnessValueText) hotnessValueText.textContent = `${level} / 100`;
+  if (hotnessBarFill) hotnessBarFill.style.width = `${level}%`;
+  if (pqHotnessValueText) pqHotnessValueText.textContent = `${level} / 100`;
+  if (pqHotnessBarFill) pqHotnessBarFill.style.width = `${level}%`;
+}
+
+function increaseHotnessLevel() {
+  const current = getHotnessLevel();
+  const boost = Math.floor(Math.random() * 3) + 1; // +1, +2, or +3 randomly
+  const next = Math.min(100, current + boost);
+  localStorage.setItem(STORAGE_HOTNESS_LEVEL, String(next));
+  renderHotnessUI();
+  return { prev: current, boost, next };
 }
 
 function markCompletedForToday() {
@@ -921,6 +1246,7 @@ submitS2Btn.addEventListener("click", () => {
   const rect = submitS2Btn.getBoundingClientRect();
   triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
+  increaseHotnessLevel();
   stage2Panel.classList.add("hidden");
   gameCard.classList.add("hidden");
   startBrailleScreen("", "drone_multicolor", "Rose");
@@ -1692,7 +2018,146 @@ function openPostSketchQuoteForSaad() {
   stopBrailleAnimation();
   brailleScreen.classList.add("hidden");
   gameCard.classList.remove("hidden");
-  startStage2();
+  startPersonalQuestionStage();
+}
+
+function pickNextPersonalQuestion() {
+  const pool = (desiresData && Array.isArray(desiresData.personal_questions)) ? desiresData.personal_questions : [];
+  if (pool.length === 0) return null;
+
+  let used = [];
+  try {
+    used = JSON.parse(localStorage.getItem(STORAGE_USED_PERSONAL_Q) || "[]");
+    if (!Array.isArray(used)) used = [];
+  } catch (e) {
+    used = [];
+  }
+
+  const lastId = used.length > 0 ? used[used.length - 1] : null;
+  let eligible = pool.filter(q => !used.includes(q.id));
+  if (eligible.length === 0) {
+    used = lastId ? [lastId] : [];
+    eligible = pool.filter(q => q.id !== lastId);
+    if (eligible.length === 0) eligible = pool;
+  }
+
+  const picked = getRandom(eligible);
+  used.push(picked.id);
+  localStorage.setItem(STORAGE_USED_PERSONAL_Q, JSON.stringify(used));
+  return picked;
+}
+
+function startPersonalQuestionStage() {
+  stage1Panel.classList.add("hidden");
+  verdictPanel.classList.add("hidden");
+  stage2Panel.classList.add("hidden");
+  stage3Panel.classList.add("hidden");
+  quoteDisplayPanel.classList.add("hidden");
+  refusalPanel.classList.add("hidden");
+
+  if (!personalQPanel) {
+    startStage2();
+    return;
+  }
+
+  personalQPanel.classList.remove("hidden");
+  pqIntroBox.classList.remove("hidden");
+  pqQuestionBox.classList.add("hidden");
+  renderHotnessUI();
+
+  if (pqStartBtn) {
+    pqStartBtn.onclick = () => {
+      const pq = pickNextPersonalQuestion();
+      if (!pq) {
+        personalQPanel.classList.add("hidden");
+        startStage2();
+        return;
+      }
+      renderPersonalQuestion(pq);
+    };
+  }
+}
+
+function renderPersonalQuestion(pq) {
+  pqIntroBox.classList.add("hidden");
+  pqQuestionBox.classList.remove("hidden");
+  pqQuestionText.textContent = pq.question;
+  pqOptions.innerHTML = "";
+  pqRankOptions.innerHTML = "";
+
+  if (pq.type === "rank" && Array.isArray(pq.items)) {
+    pqOptions.classList.add("hidden");
+    pqRankBox.classList.remove("hidden");
+    pqRankSubmitBtn.classList.add("hidden");
+
+    let rankedOrder = [];
+
+    const renderRankList = () => {
+      pqRankOptions.innerHTML = "";
+      pq.items.forEach((item) => {
+        const rankIdx = rankedOrder.indexOf(item);
+        const btn = document.createElement("button");
+        btn.className = "option-btn" + (rankIdx >= 0 ? " selected" : "");
+        btn.type = "button";
+        btn.innerHTML = rankIdx >= 0
+          ? `<span>${item}</span> <span class="rank-badge-num">#${rankIdx + 1}</span>`
+          : `<span>${item}</span> <span>👆</span>`;
+        btn.onclick = () => {
+          if (rankIdx >= 0) return;
+          rankedOrder.push(item);
+          renderRankList();
+          if (rankedOrder.length === pq.items.length) {
+            pqRankSubmitBtn.classList.remove("hidden");
+          }
+        };
+        pqRankOptions.appendChild(btn);
+      });
+    };
+
+    renderRankList();
+
+    pqRankResetBtn.onclick = () => {
+      rankedOrder = [];
+      pqRankSubmitBtn.classList.add("hidden");
+      renderRankList();
+    };
+
+    pqRankSubmitBtn.onclick = () => {
+      const formatted = rankedOrder.map((x, idx) => `#${idx + 1} ${x}`).join(" > ");
+      logHerReply(
+        "Personal Secret Question (Ranking)",
+        pq.question,
+        formatted,
+        { question_id: pq.id, ranked_order: rankedOrder }
+      );
+      const rect = pqRankSubmitBtn.getBoundingClientRect();
+      triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      personalQPanel.classList.add("hidden");
+      startStage2();
+    };
+  } else {
+    pqRankBox.classList.add("hidden");
+    pqOptions.classList.remove("hidden");
+    (pq.options || []).forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.type = "button";
+      btn.innerHTML = `<span>${opt}</span> <span>🔥</span>`;
+      btn.onclick = () => {
+        logHerReply(
+          "Personal Secret Question",
+          pq.question,
+          opt,
+          { question_id: pq.id }
+        );
+        const rect = btn.getBoundingClientRect();
+        triggerBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        personalQPanel.classList.add("hidden");
+        startStage2();
+      };
+      pqOptions.appendChild(btn);
+    });
+  }
 }
 
 function exitSanctuary() {
@@ -1714,6 +2179,7 @@ reopenPortalBtn.addEventListener("click", () => {
   goodbyeCard.classList.add("hidden");
   openingCard.classList.remove("hidden");
   initOpeningScreen();
+  renderHotnessUI();
   check24HourLock();
 });
 
